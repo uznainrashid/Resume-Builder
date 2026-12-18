@@ -22,7 +22,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-app.get("/api/health", (req, res) => {
+app.get("/", (req, res) => {
   res.json({ status: "OK" });
 });
 

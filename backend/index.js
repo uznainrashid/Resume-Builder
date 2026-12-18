@@ -26,7 +26,7 @@ app.use(
 app.use(express.json());
 app.use(cookieParser());
 
-app.get("/api", (req, res) => {
+app.get("/a", (req, res) => {
   res.json({ status: "OK" });
 });
 

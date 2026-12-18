@@ -28,7 +28,8 @@ const safeEqualHex = (a = "", b = "") => {
 };
 
 const getCookieOptions = (includeMaxAge = false) => {
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd =
+    process.env.NODE_ENV === "production" || process.env.VERCEL === "1";
   const opts = {
     httpOnly: true,
     secure: isProd,
@@ -355,7 +356,9 @@ export const forgotPassword = async (req, res) => {
       user.resetPasswordAttempts = 0;
       await user.save();
 
-      const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3000";
+      const frontendUrl = (
+        process.env.FRONTEND_URL || "http://localhost:3000"
+      ).replace(/\/+$/, "");
       const resetUrl = `${frontendUrl}/reset-password?token=${rawToken}&email=${encodeURIComponent(
         user.email
       )}`;

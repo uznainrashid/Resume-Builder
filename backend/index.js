@@ -13,10 +13,28 @@ connectDB();
 
 const app = express();
 
+import cors from "cors";
+
+const allowedOrigins = [
+  "https://resume-builder-jlrd.vercel.app",
+  "http://localhost:3000",
+];
+
 app.use(
   cors({
-    origin:"https://resume-builder-gold-nine.vercel.app/",
+    origin(origin, callback) {
+      // Server-to-server / curl / Postman requests (no Origin header)
+      if (!origin) return callback(null, true);
+
+      const cleanOrigin = origin.replace(/\/+$/, "");
+      if (allowedOrigins.includes(cleanOrigin)) {
+        return callback(null, cleanOrigin); // exact origin without trailing slash
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 app.use(express.json());

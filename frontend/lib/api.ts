@@ -1,5 +1,5 @@
 const RAW_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  process.env.NEXT_PUBLIC_API_URL || "https://resume-builder-liard-nine.vercel.app/api";
 const BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
 
 function buildApiError(res, data) {

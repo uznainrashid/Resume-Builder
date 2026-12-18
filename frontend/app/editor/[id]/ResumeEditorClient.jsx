@@ -96,7 +96,8 @@ const emptyProject = {
   description: "",
 };
 
-export default function ResumeEditorPage({ id }) {
+export default function ResumeEditorPage({ resumeId, id }) {
+  const activeId = resumeId || id;
   const [template, setTemplate] = useState("modern");
   const router = useRouter();
   const { isAuthenticated, loading: authLoading } = useAuth();
@@ -133,13 +134,13 @@ export default function ResumeEditorPage({ id }) {
   }, [authLoading, isAuthenticated, router]);
 
   useEffect(() => {
-    if (!isAuthenticated || !id) return;
+    if (!isAuthenticated || !activeId) return;
 
     const loadResume = async () => {
       setLoading(true);
       setError("");
       try {
-        const data = await apiRequest(`/resumes/${id}`);
+        const data = await apiRequest(`/resumes/${activeId}`);
         const doc = data.resume ?? data;
         setResume({
           title: doc.title || "",
@@ -166,7 +167,7 @@ export default function ResumeEditorPage({ id }) {
     };
 
     loadResume();
-  }, [isAuthenticated, id]);
+  }, [isAuthenticated, activeId]);
 
   const clearErrorKey = (key) => {
     setFieldErrors((prev) => {
@@ -261,7 +262,7 @@ export default function ResumeEditorPage({ id }) {
     setFieldErrors({});
     setSaving(true);
     try {
-      await apiRequest(`/resumes/${id}`, {
+      await apiRequest(`/resumes/${activeId}`, {
         method: "PUT",
         body: parsed.data,
       });

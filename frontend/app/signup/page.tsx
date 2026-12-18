@@ -158,7 +158,6 @@ export default function SignupPage() {
       setNotice(data?.message || "Email verified! Redirecting...");
       const target = getRedirectPath(data?.user);
 
-      // Cookie set hone ke baad authContext sync karne ke liye full reload/replace
       window.location.replace(target);
     } catch (err) {
       setError(err.message || "OTP verification failed");
@@ -168,11 +167,11 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 grid grid-cols-1 lg:grid-cols-2">
-      {/* Left Brand Panel (Desktop) */}
-      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-12">
+    <div className="min-h-dvh w-full overflow-x-hidden bg-slate-50 grid grid-cols-1 lg:grid-cols-12">
+      {/* Left Brand Panel (Laptop & Desktop) */}
+      <div className="hidden lg:flex lg:col-span-5 xl:col-span-6 flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-slate-950 text-white p-8 xl:p-14">
         <Link href="/" className="inline-flex items-center gap-3 w-fit">
-          <div className="h-10 w-10 rounded-xl bg-white text-slate-900 flex items-center justify-center font-bold text-sm shadow-sm">
+          <div className="h-10 w-10 shrink-0 rounded-xl bg-white text-slate-900 flex items-center justify-center font-bold text-sm shadow-sm">
             RB
           </div>
           <span className="text-lg font-bold tracking-tight">
@@ -180,38 +179,38 @@ export default function SignupPage() {
           </span>
         </Link>
 
-        <div className="max-w-md space-y-6">
+        <div className="max-w-lg space-y-5 xl:space-y-6 my-8">
           <span className="inline-block rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium text-slate-200">
             Free Account • Instant Setup
           </span>
 
-          <h2 className="text-3xl font-bold leading-tight">
+          <h2 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight">
             Create your account and build your next resume in minutes.
           </h2>
 
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <p className="text-sm xl:text-base text-slate-300 leading-relaxed">
             Manage multiple resumes from one dashboard, preview changes live,
             and export print-ready PDFs with zero watermarks.
           </p>
 
-          <ul className="space-y-3 text-sm text-slate-200 pt-2">
-            <li className="flex items-center gap-2.5">
-              <span className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs">
+          <ul className="space-y-3 text-sm text-slate-200 pt-1">
+            <li className="flex items-start gap-2.5">
+              <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs">
                 ✓
               </span>
-              Modern, Classic &amp; Minimal resume templates
+              <span>Modern, Classic &amp; Minimal resume templates</span>
             </li>
-            <li className="flex items-center gap-2.5">
-              <span className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs">
+            <li className="flex items-start gap-2.5">
+              <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs">
                 ✓
               </span>
-              Zod-validated forms with clean error feedback
+              <span>Zod-validated forms with clean error feedback</span>
             </li>
-            <li className="flex items-center gap-2.5">
-              <span className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs">
+            <li className="flex items-start gap-2.5">
+              <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs">
                 ✓
               </span>
-              Protected dashboard &amp; verified email access
+              <span>Protected dashboard &amp; verified email access</span>
             </li>
           </ul>
         </div>
@@ -221,55 +220,66 @@ export default function SignupPage() {
         </p>
       </div>
 
-      {/* Right Form Panel */}
-      <div className="flex flex-col justify-center px-4 sm:px-8 py-10">
-        <div className="w-full max-w-md mx-auto">
-          {/* Mobile Brand Header */}
-          <div className="flex items-center justify-between mb-6 lg:justify-end">
-            <Link href="/" className="inline-flex items-center gap-2.5 lg:hidden">
-              <div className="h-8 w-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
+      {/* Right Form Panel (All Screens) */}
+      <div className="lg:col-span-7 xl:col-span-6 flex flex-col justify-center px-3.5 sm:px-6 md:px-10 py-5 sm:py-8 lg:py-10 min-w-0">
+        <div className="w-full max-w-md sm:max-w-lg lg:max-w-md mx-auto min-w-0">
+          {/* Top Bar */}
+          <div className="flex items-center justify-between gap-3 mb-4 sm:mb-6 lg:justify-end">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 lg:hidden min-w-0"
+            >
+              <div className="h-8 w-8 shrink-0 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-xs">
                 RB
               </div>
-              <span className="text-sm font-bold text-slate-900">
+              <span className="text-sm font-bold text-slate-900 truncate">
                 Resume Builder
               </span>
             </Link>
 
             <Link
               href="/"
-              className="text-xs font-medium text-slate-500 hover:text-slate-900 transition"
+              className="shrink-0 text-xs sm:text-sm font-medium text-slate-500 hover:text-slate-900 transition py-1"
             >
               ← Back to Home
             </Link>
           </div>
 
           {/* Card */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-sm">
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-7 xl:p-8 shadow-sm min-w-0">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
               {step === "otp" ? "Verify your email" : "Create your account"}
             </h1>
-            <p className="text-sm text-slate-500 mt-1">
-              {step === "otp"
-                ? `We sent a 6-digit OTP to ${normalizedEmail}.`
-                : "Sign up to start building and managing your resumes."}
+            <p className="text-xs sm:text-sm text-slate-500 mt-1 break-words">
+              {step === "otp" ? (
+                <>
+                  We sent a 6-digit OTP to{" "}
+                  <span className="font-medium text-slate-700 break-all">
+                    {normalizedEmail}
+                  </span>
+                  .
+                </>
+              ) : (
+                "Sign up to start building and managing your resumes."
+              )}
             </p>
 
             {notice && (
-              <div className="mt-5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-sm text-emerald-700">
+              <div className="mt-4 sm:mt-5 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs sm:text-sm text-emerald-700 break-words">
                 {notice}
               </div>
             )}
 
             {error && (
-              <div className="mt-5 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-sm text-red-700">
+              <div className="mt-4 sm:mt-5 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs sm:text-sm text-red-700 break-words">
                 {error}
               </div>
             )}
 
             {step === "otp" ? (
-              <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
+              <form onSubmit={handleVerifyOtp} className="mt-5 sm:mt-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5">
                     6-Digit OTP <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -279,50 +289,56 @@ export default function SignupPage() {
                     maxLength={6}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                    placeholder="123456"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm tracking-widest text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900"
+                    placeholder="000000"
+                    className="w-full min-h-11 rounded-xl border border-slate-300 px-3.5 py-2.5 text-center text-lg sm:text-xl font-semibold tracking-[0.35em] text-slate-900 placeholder:tracking-[0.35em] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={verifying}
-                  className="w-full rounded-xl bg-slate-900 text-white py-2.5 text-sm font-semibold hover:bg-slate-800 disabled:opacity-60 transition shadow-sm"
+                  className="w-full min-h-11 rounded-xl bg-slate-900 text-white py-2.5 px-4 text-sm font-semibold hover:bg-slate-800 disabled:opacity-60 transition shadow-sm"
                 >
                   {verifying ? "Verifying..." : "Verify Email & Continue"}
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={resending || resendCooldown > 0}
-                  className="w-full rounded-xl border border-slate-300 bg-white text-slate-700 py-2.5 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 transition"
-                >
-                  {resending
-                    ? "Sending OTP..."
-                    : resendCooldown > 0
-                    ? `Resend OTP in ${resendCooldown}s`
-                    : "Resend OTP"}
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={resending || resendCooldown > 0}
+                    className="w-full min-h-10 rounded-xl border border-slate-300 bg-white text-slate-700 py-2 px-3 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 transition"
+                  >
+                    {resending
+                      ? "Sending OTP..."
+                      : resendCooldown > 0
+                      ? `Resend in ${resendCooldown}s`
+                      : "Resend OTP"}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep("form");
-                    setOtp("");
-                    setNotice("");
-                    setError("");
-                  }}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 text-slate-600 py-2 text-xs font-medium hover:bg-slate-100 transition"
-                >
-                  Change signup details
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep("form");
+                      setOtp("");
+                      setNotice("");
+                      setError("");
+                    }}
+                    className="w-full min-h-10 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 py-2 px-3 text-xs font-medium hover:bg-slate-100 transition"
+                  >
+                    Change details
+                  </button>
+                </div>
               </form>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className="mt-5 sm:mt-6 space-y-3.5 sm:space-y-4"
+              >
                 {/* Full Name */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5">
                     Full Name <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -333,8 +349,8 @@ export default function SignupPage() {
                       setName(e.target.value);
                       clearFieldError("name");
                     }}
-                    placeholder="Ali Raza"
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
+                    placeholder="Bilal Ahmed"
+                    className={`w-full min-h-11 rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
                       fieldErrors.name
                         ? "border-red-500 focus:ring-red-200"
                         : "border-slate-300 focus:ring-slate-900"
@@ -349,7 +365,7 @@ export default function SignupPage() {
 
                 {/* Email */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5">
                     Email address <span className="text-red-500">*</span>
                   </label>
                   <input
@@ -360,8 +376,8 @@ export default function SignupPage() {
                       setEmail(e.target.value);
                       clearFieldError("email");
                     }}
-                    placeholder="you@example.com"
-                    className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
+                    placeholder="bilal.ahmed@gmail.com"
+                    className={`w-full min-h-11 rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
                       fieldErrors.email
                         ? "border-red-500 focus:ring-red-200"
                         : "border-slate-300 focus:ring-slate-900"
@@ -376,7 +392,7 @@ export default function SignupPage() {
 
                 {/* Password */}
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5">
                     Password <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
@@ -388,8 +404,8 @@ export default function SignupPage() {
                         setPassword(e.target.value);
                         clearFieldError("password");
                       }}
-                      placeholder="At least 6 characters"
-                      className={`w-full rounded-xl border px-3.5 py-2.5 pr-14 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
+                      placeholder="Create a strong password (min. 6 chars)"
+                      className={`w-full min-h-11 rounded-xl border px-3.5 py-2.5 pr-16 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
                         fieldErrors.password
                           ? "border-red-500 focus:ring-red-200"
                           : "border-slate-300 focus:ring-slate-900"
@@ -398,7 +414,7 @@ export default function SignupPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-900"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-900"
                     >
                       {showPassword ? "Hide" : "Show"}
                     </button>
@@ -413,14 +429,14 @@ export default function SignupPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-xl bg-slate-900 text-white py-2.5 text-sm font-semibold hover:bg-slate-800 disabled:opacity-60 transition shadow-sm mt-2"
+                  className="w-full min-h-11 rounded-xl bg-slate-900 text-white py-2.5 px-4 text-sm font-semibold hover:bg-slate-800 disabled:opacity-60 transition shadow-sm mt-1"
                 >
                   {submitting ? "Creating account..." : "Create Account"}
                 </button>
               </form>
             )}
 
-            <p className="mt-6 text-center text-sm text-slate-600">
+            <p className="mt-5 sm:mt-6 text-center text-xs sm:text-sm text-slate-600">
               Already have an account?{" "}
               <Link
                 href="/login"
@@ -430,6 +446,11 @@ export default function SignupPage() {
               </Link>
             </p>
           </div>
+
+          {/* Compact Footer for Mobile & Tablet */}
+          <p className="lg:hidden mt-4 text-center text-[11px] text-slate-400">
+            © {new Date().getFullYear()} Resume Builder. All rights reserved.
+          </p>
         </div>
       </div>
     </div>

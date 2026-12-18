@@ -14,7 +14,7 @@ connectDB();
 const app = express();
 app.set("trust proxy", 1);
 
-const FRONTEND_URL = process.env.FRONTEND_URL || "https://resume-builder-h8ws.vercel.app";
+const FRONTEND_URL ="https://resume-builder-h8ws.vercel.app";
 
 app.use(
   cors({

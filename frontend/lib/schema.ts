@@ -1,4 +1,15 @@
 import { z } from "zod";
+import { isValidPhone, PHONE_ERROR_MESSAGE } from "../lib/phoneValidation";
+
+
+
+export const phoneSchema = z
+  .string()
+  .trim()
+  .max(25, "Phone number is too long")
+  .refine((val) => isValidPhone(val, { required: false }), {
+    message: PHONE_ERROR_MESSAGE,
+  });
 
 const emailField = z
   .string()

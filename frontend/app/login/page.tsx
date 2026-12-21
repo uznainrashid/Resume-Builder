@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../context/authContext";
 import { apiRequest } from "../../lib/api";
 import { loginSchema, getZodFieldErrors } from "../../lib/schema";
+import { Eye, EyeOff } from "lucide-react";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -319,12 +320,14 @@ export default function LoginPage() {
                     }`}
                   />
                   <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-500 hover:text-slate-900"
-                  >
-                    {showPassword ? "Hide" : "Show"}
-                  </button>
+  type="button"
+  onClick={() => setShowPassword((prev) => !prev)}
+  aria-label={showPassword ? "Hide password" : "Show password"}
+  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-900 transition"
+>
+  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+</button>
+    
                 </div>
 
                 {fieldErrors.password && (

@@ -1,6 +1,7 @@
 const RAW_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "https://resume-builder-liard-nine.vercel.app/api";
 const BASE_URL = RAW_BASE_URL.replace(/\/+$/, "");
+console.log("base Url: ", BASE_URL)
 
 function buildApiError(res, data) {
   const message =

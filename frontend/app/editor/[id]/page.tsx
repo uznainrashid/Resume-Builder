@@ -9,7 +9,13 @@ export default async function EditorPage({
   const { id } = await params;
 
   return (
-    <Suspense fallback={<div className="p-6 text-sm">Loading editor...</div>}>
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-slate-50 text-sm text-slate-500">
+          Loading editor...
+        </div>
+      }
+    >
       <ResumeEditorClient resumeId={id} />
     </Suspense>
   );

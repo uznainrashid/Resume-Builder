@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../context/authContext";
 import { apiRequest } from "../../lib/api";
 import { signupSchema, getZodFieldErrors } from "../../lib/schema";
+import { Eye, EyeOff } from "lucide-react";
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -349,7 +350,7 @@ export default function SignupPage() {
                       setName(e.target.value);
                       clearFieldError("name");
                     }}
-                    placeholder="Bilal Ahmed"
+                    placeholder="Enter Your Name"
                     className={`w-full min-h-11 rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
                       fieldErrors.name
                         ? "border-red-500 focus:ring-red-200"
@@ -376,7 +377,7 @@ export default function SignupPage() {
                       setEmail(e.target.value);
                       clearFieldError("email");
                     }}
-                    placeholder="bilal.ahmed@gmail.com"
+                    placeholder="you@example.com"
                     className={`w-full min-h-11 rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition ${
                       fieldErrors.email
                         ? "border-red-500 focus:ring-red-200"
@@ -411,13 +412,14 @@ export default function SignupPage() {
                           : "border-slate-300 focus:ring-slate-900"
                       }`}
                     />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-900"
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
+                   <button
+  type="button"
+  onClick={() => setShowPassword((prev) => !prev)}
+  aria-label={showPassword ? "Hide password" : "Show password"}
+  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-900 transition"
+>
+  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+</button>
                   </div>
                   {fieldErrors.password && (
                     <p className="mt-1.5 text-xs text-red-600">

@@ -18,7 +18,7 @@ const bodyFont = Inter({
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${displayFont.variable} ${bodyFont.variable}`}>
-      <body className="font-sans antialiased bg-slate-50 text-slate-900">
+      <body className="bg-[#F8FAFC] text-slate-900 antialiased">
         <Suspense fallback={null}>
   <AuthProvider>{children}</AuthProvider>
 </Suspense>

@@ -1,37 +1,39 @@
-export function buildResumeShareUrl(resumeId) {
-  if (!resumeId) return "";
-  const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "");
-  const origin =
-    configuredOrigin || (typeof window !== "undefined" ? window.location.origin : "");
-  return origin ? `${origin}/resume/${resumeId}` : "";
-}
-
 export function openGmailCompose({
   to = "",
   resumeTitle = "Resume",
   template = "classic",
-  resumeId,
+  senderName = "",
 }) {
-  const shareUrl = buildResumeShareUrl(resumeId);
-  const subject = `Resume: ${resumeTitle}`;
+  const cleanTo = String(to || "").trim();
+  const cleanTitle = String(resumeTitle || "Resume").trim();
+  const cleanSender = String(senderName || "").trim();
+
+  const subject = cleanSender
+    ? `Resume — ${cleanTitle} (${cleanSender})`
+    : `Resume — ${cleanTitle}`;
+
   const body = [
-    "Hi,",
+    "Dear Hiring Team,",
     "",
-    `Please find my resume (${resumeTitle} — ${template} layout) here:`,
-    shareUrl,
+    `Thank you for your time and consideration. Please find my resume (${cleanTitle}) attached as a PDF for your review.`,
     "",
-    "You can also download it as PDF from that page.",
+    "Should you need any additional information or portfolio links, please feel free to reach out.",
     "",
-    "Best regards,",
+    "Warm regards,",
+    cleanSender || "[Your Name]",
   ].join("\n");
 
   const params = new URLSearchParams({
     view: "cm",
     fs: "1",
-    to: to.trim(),
+    to: cleanTo,
     su: subject,
     body,
   });
 
-  window.open(`https://mail.google.com/mail/?${params.toString()}`, "_blank", "noopener,noreferrer");
+  window.open(
+    `https://mail.google.com/mail/?${params.toString()}`,
+    "_blank",
+    "noopener,noreferrer"
+  );
 }

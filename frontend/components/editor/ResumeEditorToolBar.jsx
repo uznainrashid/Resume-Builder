@@ -14,6 +14,7 @@ export default function ResumeEditorToolbar({
   onSave,
   saving,
   error,
+  onShareGmail,
   successMsg,
 }) {
   return (
@@ -100,6 +101,14 @@ export default function ResumeEditorToolbar({
           >
             {saving ? "Saving..." : "Save"}
           </button>
+          <button
+    type="button"
+    onClick={onShareGmail}
+    disabled={saving}
+    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+  >
+    Gmail
+  </button>
         </div>
       </div>
     </header>

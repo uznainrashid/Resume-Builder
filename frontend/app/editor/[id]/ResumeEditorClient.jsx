@@ -992,7 +992,9 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+
+
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../../context/authContext";
 import { useResumeEditor } from "../../../hooks/useResumeEditor";
@@ -1014,28 +1016,30 @@ export default function ResumeEditorPage({ resumeId, id }) {
     queryTemplate,
   });
 
-  const [shareModalOpen, setShareModalOpen] = useState(false);
-  const wasSavingRef = useRef(false);
+const [shareModalOpen, setShareModalOpen] = useState(false)
 
+const handleShareGmail = async () => {
+  if (editor.saving) return;
+
+  if (editor.isDirty) {
+    const saved = await editor.handleSave();
+    if (!saved) return;
+  }
+
+  setShareModalOpen(true);
+};
+
+  // Unauthenticated users ko login par redirect karta hai
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       router.replace("/login");
     }
   }, [authLoading, isAuthenticated, router]);
 
-  useEffect(() => {
-    if (editor.saving) {
-      wasSavingRef.current = true;
-      return;
-    }
-
-    if (wasSavingRef.current) {
-      wasSavingRef.current = false;
-      if (!editor.error && editor.successMsg) {
-        setShareModalOpen(true);
-      }
-    }
-  }, [editor.saving, editor.error, editor.successMsg]);
+ // // Save ke saath wale Gmail button se modal kholta hai
+  // const handleShareGmail = () => {
+  //   setShareModalOpen(true);
+  // };
 
   if (authLoading || editor.loading) {
     return (
@@ -1046,7 +1050,7 @@ export default function ResumeEditorPage({ resumeId, id }) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div className="min-h-screen bg-gray-100 print:bg-white">
       <ResumeEditorToolbar
         title={editor.resume.title}
         template={editor.template}
@@ -1054,16 +1058,19 @@ export default function ResumeEditorPage({ resumeId, id }) {
         accentColor={editor.accentColor}
         onAccentColorChange={editor.setAccentColor}
         onPrint={() => window.print()}
+        onShareGmail={handleShareGmail}
         onSave={editor.handleSave}
         saving={editor.saving}
         error={editor.error}
         successMsg={editor.successMsg}
       />
 
-      <div className="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        <ResumeEditorForm editor={editor} />
+      <div className="max-w-7xl mx-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-6 items-start print:block print:p-0">
+        <div className="print:hidden">
+          <ResumeEditorForm editor={editor} />
+        </div>
 
-        <div className="lg:sticky lg:top-20 min-w-0">
+        <div className="lg:sticky lg:top-20 min-w-0 resume-print-sheet">
           <ResumePreview
             resume={editor.previewResume}
             template={editor.template}
@@ -1072,10 +1079,11 @@ export default function ResumeEditorPage({ resumeId, id }) {
       </div>
 
       <ShareResumeModal
-        open={shareModalOpen}
-        onClose={() => setShareModalOpen(false)}
-        resume={editor.resume}
-      />
+  open={shareModalOpen}
+  onClose={() => setShareModalOpen(false)}
+  resume={editor.previewResume}
+  onExportPdf={() => window.print()}
+/>
     </div>
   );
 }

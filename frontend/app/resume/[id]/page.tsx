@@ -17,6 +17,8 @@ export default function SharedResumePage() {
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
+  
+
   useEffect(() => {
     if (!resumeId) return;
 
@@ -109,7 +111,7 @@ export default function SharedResumePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-white p-4 sm:p-8 shadow-sm border border-slate-200 print:shadow-none print:border-0 print:p-0">
+        <div className="resume-print-sheet rounded-2xl bg-white p-4 sm:p-8 shadow-sm border border-slate-200 print:shadow-none print:border-0 print:p-0">
           <ResumePreview
             resume={{ ...resume, template, accentColor }}
             template={template}

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import ResumePreview from "./ResumePreview";
+import { useEffect, useState } from "react";
 import { ACCENT_COLORS } from "../lib/resumeEditor";
 
+// Selected template ke mutabik initial dummy resume draft banata hai
 const buildDummyResume = (templateId, user) => ({
   title: "Daniel Brooks — Senior Full-Stack Engineer",
   template: templateId || "classic",
@@ -130,6 +130,53 @@ const buildDummyResume = (templateId, user) => ({
   hobbies: ["Open Source", "System Design Writing", "Hiking", "Photography"],
 });
 
+// Inline contentEditable helper: plain-text paste aur blur par state sync karta hai
+function InlineEditable({
+  value = "",
+  onChange,
+  placeholder = "",
+  as: Tag = "span",
+  multiline = false,
+  className = "",
+  style,
+}) {
+  return (
+    <Tag
+      contentEditable
+      suppressContentEditableWarning
+      data-placeholder={placeholder}
+      style={style}
+      onBlur={(e) => {
+        const next = multiline
+          ? e.currentTarget.innerText
+          : e.currentTarget.textContent || "";
+        onChange?.(next.trim());
+      }}
+      onPaste={(e) => {
+        // HTML formatting strip karke sirf plain text insert karta hai
+        e.preventDefault();
+        const text = e.clipboardData.getData("text/plain");
+        document.execCommand("insertText", false, text);
+      }}
+      onKeyDown={(e) => {
+        // Single-line fields mein Enter se blur kar deta hai
+        if (!multiline && e.key === "Enter") {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+      className={[
+        "outline-none rounded px-0.5 -mx-0.5 transition cursor-text",
+        "hover:bg-amber-50/80 focus:bg-amber-50 focus:ring-1 focus:ring-slate-300",
+        "empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400",
+        className,
+      ].join(" ")}
+    >
+      {value}
+    </Tag>
+  );
+}
+
 export default function TemplatePreviewDrawer({
   template,
   user,
@@ -137,219 +184,407 @@ export default function TemplatePreviewDrawer({
   onCreateFromTemplate,
 }) {
   const [draft, setDraft] = useState(() => buildDummyResume(template?.id, user));
-  const [skillsText, setSkillsText] = useState(() =>
-    draft.skills.join(", ")
-  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  // Template change ya wapis open hone par draft aur submitting/error states reset karta hai
   useEffect(() => {
     if (!template) return;
-    const next = buildDummyResume(template.id, user);
-    setDraft(next);
-    setSkillsText(next.skills.join(", "));
+    setDraft(buildDummyResume(template.id, user));
+    setSubmitting(false);
     setError("");
-  }, [template, user]);
-
-  const previewResume = useMemo(
-    () => ({
-      ...draft,
-      skills: skillsText
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean),
-    }),
-    [draft, skillsText]
-  );
+  }, [template?.id, user]);
 
   if (!template) return null;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const info = draft.personalInfo || {};
+  const accent = draft.accentColor || "#0f172a";
+
+  // Nested section update helpers
+  const setInfo = (field, value) =>
+    setDraft((prev) => ({
+      ...prev,
+      personalInfo: { ...(prev.personalInfo || {}), [field]: value },
+    }));
+
+  const setExp = (idx, field, value) =>
+    setDraft((prev) => ({
+      ...prev,
+      experience: (prev.experience || []).map((item, i) =>
+        i === idx ? { ...item, [field]: value } : item
+      ),
+    }));
+
+  const setEdu = (idx, field, value) =>
+    setDraft((prev) => ({
+      ...prev,
+      education: (prev.education || []).map((item, i) =>
+        i === idx ? { ...item, [field]: value } : item
+      ),
+    }));
+
+  const setProject = (idx, field, value) =>
+    setDraft((prev) => ({
+      ...prev,
+      projects: (prev.projects || []).map((item, i) =>
+        i === idx ? { ...item, [field]: value } : item
+      ),
+    }));
+
+  // Resume save karta hai; success par drawer close karta hai aur finally mein submitting reset rakhta hai
+  const handleSave = async () => {
+    if (submitting) return;
     setSubmitting(true);
     setError("");
     try {
-      await onCreateFromTemplate(previewResume);
+      await onCreateFromTemplate(draft);
+      onClose?.();
     } catch (err) {
       setError(err?.message || "Failed to save resume");
+    } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/45 backdrop-blur-[2px]">
-      <div className="relative flex h-full w-full max-w-5xl flex-col bg-white shadow-2xl lg:flex-row">
-        {/* Left: Quick Edit & Save to DB */}
-        <form
-          onSubmit={handleSubmit}
-          className="flex w-full flex-col justify-between border-b border-slate-200 p-5 lg:w-96 lg:border-b-0 lg:border-r overflow-y-auto"
-        >
-          <div className="space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Template Setup
-                </p>
-                <h2 className="text-lg font-semibold text-slate-900">
-                  {template.name}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg px-2.5 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900"
-              >
-                ✕
-              </button>
-            </div>
-
-            {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                {error}
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Resume Title
-              </label>
-              <input
-                type="text"
-                value={draft.title}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, title: e.target.value }))
-                }
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                Accent Color
-              </label>
-              <div className="flex items-center gap-2">
-                {ACCENT_COLORS.map((c) => {
-                  const active =
-                    draft.accentColor.toLowerCase() === c.value.toLowerCase();
-                  return (
-                    <button
-                      key={c.value}
-                      type="button"
-                      title={c.name}
-                      onClick={() =>
-                        setDraft((prev) => ({ ...prev, accentColor: c.value }))
-                      }
-                      style={{ backgroundColor: c.value }}
-                      className={`h-6 w-6 rounded-full transition ${
-                        active
-                          ? "ring-2 ring-offset-2 ring-slate-900 scale-110"
-                          : "border border-slate-300 opacity-85 hover:opacity-100"
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Full Name
-              </label>
-              <input
-                type="text"
-                value={draft.personalInfo.fullName}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    personalInfo: {
-                      ...prev.personalInfo,
-                      fullName: e.target.value,
-                    },
-                  }))
-                }
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Role Title
-              </label>
-              <input
-                type="text"
-                value={draft.personalInfo.roleTitle}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    personalInfo: {
-                      ...prev.personalInfo,
-                      roleTitle: e.target.value,
-                    },
-                  }))
-                }
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Summary
-              </label>
-              <textarea
-                rows={3}
-                value={draft.personalInfo.summary}
-                onChange={(e) =>
-                  setDraft((prev) => ({
-                    ...prev,
-                    personalInfo: {
-                      ...prev.personalInfo,
-                      summary: e.target.value,
-                    },
-                  }))
-                }
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Skills (comma separated)
-              </label>
-              <input
-                type="text"
-                value={skillsText}
-                onChange={(e) => setSkillsText(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-              />
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-3 sm:p-6 backdrop-blur-[2px]">
+      <div className="relative flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl bg-slate-100 shadow-2xl border border-slate-200">
+        {/* Compact Top Bar: Title, Accent Color, Cancel aur Save actions */}
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 border-b border-slate-200">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="shrink-0 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white">
+              {template.name}
+            </span>
+            <InlineEditable
+              value={draft.title}
+              onChange={(val) => setDraft((prev) => ({ ...prev, title: val }))}
+              placeholder="Resume Title"
+              className="text-sm font-semibold text-slate-900 truncate"
+            />
           </div>
 
-          <div className="mt-6 flex items-center gap-2 pt-4 border-t border-slate-100">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              {ACCENT_COLORS.map((c) => {
+                const active =
+                  accent.toLowerCase() === c.value.toLowerCase();
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    title={c.name}
+                    onClick={() =>
+                      setDraft((prev) => ({ ...prev, accentColor: c.value }))
+                    }
+                    style={{ backgroundColor: c.value }}
+                    className={`h-5 w-5 rounded-full transition ${
+                      active
+                        ? "ring-2 ring-offset-1 ring-slate-900 scale-110"
+                        : "border border-slate-300 opacity-85 hover:opacity-100"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
               Cancel
             </button>
             <button
-              type="submit"
+              type="button"
               disabled={submitting}
-              className="flex-1 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              onClick={handleSave}
+              className="rounded-xl bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
             >
               {submitting ? "Saving..." : "Save & Open Editor"}
             </button>
           </div>
-        </form>
+        </div>
 
-        {/* Right: Live Side Preview */}
-        <div className="flex-1 overflow-y-auto bg-slate-100 p-4 sm:p-6">
-          <div className="mx-auto max-w-[780px]">
-            <ResumePreview
-              resume={previewResume}
-              template={previewResume.template}
-            />
+        {error && (
+          <div className="mx-4 mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            {error}
+          </div>
+        )}
+
+        {/* Full-Width Inline Editable Resume Canvas */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8">
+          <div className="mx-auto max-w-4xl rounded-xl bg-white p-6 sm:p-10 shadow-sm border border-slate-200">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {/* Main Column */}
+              <div className="md:col-span-2 space-y-6">
+                <header>
+                  <InlineEditable
+                    as="h1"
+                    value={info.fullName || ""}
+                    onChange={(v) => setInfo("fullName", v)}
+                    placeholder="Full Name"
+                    className="text-2xl font-bold text-slate-900 block"
+                  />
+                  <InlineEditable
+                    value={info.roleTitle || ""}
+                    onChange={(v) => setInfo("roleTitle", v)}
+                    placeholder="Role Title"
+                    className="text-sm text-slate-600 block mt-0.5"
+                  />
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+                    <InlineEditable value={info.email || ""} onChange={(v) => setInfo("email", v)} placeholder="email" />
+                    <InlineEditable value={info.phone || ""} onChange={(v) => setInfo("phone", v)} placeholder="phone" />
+                    <InlineEditable value={info.location || ""} onChange={(v) => setInfo("location", v)} placeholder="location" />
+                  </div>
+                </header>
+
+                <section>
+                  <h2
+                    className="text-xs font-bold uppercase tracking-wider pb-1 border-b"
+                    style={{ color: accent, borderColor: accent }}
+                  >
+                    Summary
+                  </h2>
+                  <InlineEditable
+                    as="p"
+                    multiline
+                    value={info.summary || ""}
+                    onChange={(v) => setInfo("summary", v)}
+                    placeholder="Write summary..."
+                    className="mt-2 text-xs leading-relaxed text-slate-700 block whitespace-pre-line"
+                  />
+                </section>
+
+                <section>
+                  <h2
+                    className="text-xs font-bold uppercase tracking-wider pb-1 border-b"
+                    style={{ color: accent, borderColor: accent }}
+                  >
+                    Experience
+                  </h2>
+                  <div className="mt-3 space-y-4">
+                    {(draft.experience || []).map((exp, idx) => (
+                      <div key={idx} className="space-y-1">
+                        <div className="flex flex-wrap justify-between gap-2 text-xs font-semibold text-slate-900">
+                          <InlineEditable
+                            value={exp.position || ""}
+                            onChange={(v) => setExp(idx, "position", v)}
+                            placeholder="Position"
+                          />
+                          <InlineEditable
+                            value={exp.company || ""}
+                            onChange={(v) => setExp(idx, "company", v)}
+                            placeholder="Company"
+                          />
+                        </div>
+                        <InlineEditable
+                          as="p"
+                          multiline
+                          value={exp.description || ""}
+                          onChange={(v) => setExp(idx, "description", v)}
+                          placeholder="Responsibilities..."
+                          className="text-xs leading-relaxed text-slate-700 block whitespace-pre-line"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section>
+                  <h2
+                    className="text-xs font-bold uppercase tracking-wider pb-1 border-b"
+                    style={{ color: accent, borderColor: accent }}
+                  >
+                    Education
+                  </h2>
+                  <div className="mt-3 space-y-3">
+                    {(draft.education || []).map((edu, idx) => (
+                      <div key={idx} className="text-xs">
+                        <div className="flex flex-wrap justify-between gap-2 font-semibold text-slate-900">
+                          <InlineEditable
+                            value={edu.degree || ""}
+                            onChange={(v) => setEdu(idx, "degree", v)}
+                            placeholder="Degree"
+                          />
+                          <InlineEditable
+                            value={edu.institution || ""}
+                            onChange={(v) => setEdu(idx, "institution", v)}
+                            placeholder="Institution"
+                          />
+                        </div>
+                        <div className="text-slate-500 mt-0.5 flex gap-2">
+                          <InlineEditable
+                            value={edu.startDate || ""}
+                            onChange={(v) => setEdu(idx, "startDate", v)}
+                            placeholder="Start"
+                          />
+                          <span>–</span>
+                          <InlineEditable
+                            value={edu.endDate || ""}
+                            onChange={(v) => setEdu(idx, "endDate", v)}
+                            placeholder="End"
+                          />
+                          {edu.grade && (
+                            <>
+                              <span>•</span>
+                              <InlineEditable
+                                value={edu.grade}
+                                onChange={(v) => setEdu(idx, "grade", v)}
+                                placeholder="Grade"
+                              />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section>
+                  <h2
+                    className="text-xs font-bold uppercase tracking-wider pb-1 border-b"
+                    style={{ color: accent, borderColor: accent }}
+                  >
+                    Projects
+                  </h2>
+                  <div className="mt-3 space-y-3">
+                    {(draft.projects || []).map((proj, idx) => (
+                      <div key={idx} className="text-xs space-y-0.5">
+                        <div className="flex flex-wrap justify-between gap-2 font-semibold text-slate-900">
+                          <InlineEditable
+                            value={proj.name || ""}
+                            onChange={(v) => setProject(idx, "name", v)}
+                            placeholder="Project Name"
+                          />
+                          <InlineEditable
+                            value={proj.techStack || ""}
+                            onChange={(v) => setProject(idx, "techStack", v)}
+                            placeholder="Tech Stack"
+                            className="font-normal text-slate-500"
+                          />
+                        </div>
+                        <InlineEditable
+                          as="p"
+                          multiline
+                          value={proj.description || ""}
+                          onChange={(v) => setProject(idx, "description", v)}
+                          placeholder="Project description..."
+                          className="text-slate-700 block whitespace-pre-line"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+
+              {/* Right Sidebar */}
+              <aside className="space-y-6 md:border-l md:border-slate-200 md:pl-6">
+                <div className="flex justify-end">
+                  {info.photoUrl ? (
+                    <img
+                      src={info.photoUrl}
+                      alt={info.fullName || "Avatar"}
+                      className="h-20 w-20 rounded-full object-cover border border-slate-200"
+                    />
+                  ) : (
+                    <div
+                      className="h-20 w-20 rounded-full text-white flex items-center justify-center text-2xl font-semibold"
+                      style={{ backgroundColor: accent }}
+                    >
+                      {(info.fullName || "D")[0]?.toUpperCase()}
+                    </div>
+                  )}
+                </div>
+
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
+                    Certifications
+                  </h3>
+                  <InlineEditable
+                    as="p"
+                    multiline
+                    value={(draft.certifications || []).join("\n")}
+                    onChange={(v) =>
+                      setDraft((p) => ({
+                        ...p,
+                        certifications: v
+                          .split("\n")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }))
+                    }
+                    placeholder="One certification per line"
+                    className="mt-2 text-xs leading-relaxed text-slate-700 block whitespace-pre-line"
+                  />
+                </section>
+
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
+                    Skills
+                  </h3>
+                  <InlineEditable
+                    as="p"
+                    multiline
+                    value={(draft.skills || []).join(", ")}
+                    onChange={(v) =>
+                      setDraft((p) => ({
+                        ...p,
+                        skills: v
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }))
+                    }
+                    placeholder="Next.js, React, Node.js"
+                    className="mt-2 text-xs leading-relaxed text-slate-700 block"
+                  />
+                </section>
+
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
+                    Hobbies
+                  </h3>
+                  <InlineEditable
+                    as="p"
+                    multiline
+                    value={(draft.hobbies || []).join(", ")}
+                    onChange={(v) =>
+                      setDraft((p) => ({
+                        ...p,
+                        hobbies: v
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }))
+                    }
+                    placeholder="Open Source, Hiking"
+                    className="mt-2 text-xs leading-relaxed text-slate-700 block"
+                  />
+                </section>
+
+                <section>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-200 pb-1">
+                    Languages
+                  </h3>
+                  <InlineEditable
+                    as="p"
+                    multiline
+                    value={(draft.languages || []).join(", ")}
+                    onChange={(v) =>
+                      setDraft((p) => ({
+                        ...p,
+                        languages: v
+                          .split(",")
+                          .map((s) => s.trim())
+                          .filter(Boolean),
+                      }))
+                    }
+                    placeholder="English, Urdu"
+                    className="mt-2 text-xs leading-relaxed text-slate-700 block"
+                  />
+                </section>
+              </aside>
+            </div>
           </div>
         </div>
       </div>

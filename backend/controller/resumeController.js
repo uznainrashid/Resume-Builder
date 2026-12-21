@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
-import Resume from "../model/Resume.js";
+import Resume, { ALLOWED_TEMPLATES } from "../model/Resume.js";
+
+const DEFAULT_ACCENT_COLOR = "#0f172a";
 
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id);
 
@@ -7,44 +9,82 @@ const isAdminUser = (req) => req.user?.role === "admin";
 const isOwner = (resume, req) =>
   resume.userId.toString() === req.userId?.toString();
 
-// Clean skills array (trim & remove empty strings)
-const normalizeSkills = (skills) => {
-  if (!Array.isArray(skills)) return undefined;
-  return skills
-    .map((skill) => (typeof skill === "string" ? skill.trim() : ""))
+// Clean string arrays (trim & remove empty strings)
+const normalizeStringArray = (items) => {
+  if (!Array.isArray(items)) return undefined;
+  return items
+    .map((item) => (typeof item === "string" ? item.trim() : ""))
     .filter(Boolean);
+};
+
+const normalizeTemplate = (template) =>
+  ALLOWED_TEMPLATES.includes(template) ? template : "classic";
+
+const normalizeAccentColor = (accentColor) => {
+  const trimmed = typeof accentColor === "string" ? accentColor.trim() : "";
+  return trimmed || DEFAULT_ACCENT_COLOR;
+};
+
+const sendControllerError = (res, fallbackMessage, error) => {
+  if (error?.name === "ValidationError") {
+    const fieldErrors = {};
+    for (const [path, detail] of Object.entries(error.errors || {})) {
+      fieldErrors[path] = detail.message;
+    }
+    return res.status(400).json({
+      message: Object.values(fieldErrors)[0] || "Validation failed",
+      errors: fieldErrors,
+    });
+  }
+
+  return res.status(500).json({
+    message: fallbackMessage,
+    error: error?.message,
+  });
 };
 
 // POST /api/resumes — Create a new resume
 export const createResume = async (req, res) => {
   try {
-    const { title, personalInfo, education, experience, projects, skills } =
-      req.body;
+    const {
+      title,
+      template,
+      accentColor,
+      personalInfo,
+      education,
+      experience,
+      projects,
+      skills,
+      languages,
+      certifications,
+      hobbies,
+    } = req.body;
 
     if (!title || !title.trim()) {
       return res.status(400).json({ message: "Resume name/title is required" });
     }
 
-    const cleanedSkills = normalizeSkills(skills);
-
     const resume = await Resume.create({
       userId: req.userId,
       title: title.trim(),
+      template: normalizeTemplate(template),
+      accentColor: normalizeAccentColor(accentColor),
       personalInfo: personalInfo ?? {},
       education: Array.isArray(education) ? education : [],
       experience: Array.isArray(experience) ? experience : [],
       projects: Array.isArray(projects) ? projects : [],
-      skills: cleanedSkills ?? [],
+      skills: normalizeStringArray(skills) ?? [],
+      languages: normalizeStringArray(languages) ?? [],
+      certifications: normalizeStringArray(certifications) ?? [],
+      hobbies: normalizeStringArray(hobbies) ?? [],
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Resume created successfully",
       resume,
     });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Failed to create resume", error: error.message });
+    return sendControllerError(res, "Failed to create resume", error);
   }
 };
 
@@ -53,15 +93,13 @@ export const getAllResumes = async (req, res) => {
   try {
     const resumes = await Resume.find({ userId: req.userId })
       .select(
-        "title deleteLocked createdAt updatedAt personalInfo.fullName experience projects skills"
+        "title template accentColor deleteLocked createdAt updatedAt personalInfo.fullName experience projects skills"
       )
       .sort({ updatedAt: -1 });
 
-    res.status(200).json({ resumes });
+    return res.status(200).json({ resumes });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Failed to fetch resumes", error: error.message });
+    return sendControllerError(res, "Failed to fetch resumes", error);
   }
 };
 
@@ -85,11 +123,9 @@ export const getResumeById = async (req, res) => {
         .json({ message: "Forbidden: you do not own this resume" });
     }
 
-    res.status(200).json({ resume });
+    return res.status(200).json({ resume });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Failed to fetch resume", error: error.message });
+    return sendControllerError(res, "Failed to fetch resume", error);
   }
 };
 
@@ -113,8 +149,19 @@ export const updateResume = async (req, res) => {
         .json({ message: "Forbidden: you do not own this resume" });
     }
 
-    const { title, personalInfo, education, experience, projects, skills } =
-      req.body;
+    const {
+      title,
+      template,
+      accentColor,
+      personalInfo,
+      education,
+      experience,
+      projects,
+      skills,
+      languages,
+      certifications,
+      hobbies,
+    } = req.body;
 
     if (title !== undefined) {
       if (!title.trim()) {
@@ -123,9 +170,20 @@ export const updateResume = async (req, res) => {
       resume.title = title.trim();
     }
 
-    if (personalInfo !== undefined) {
+    if (template !== undefined) {
+      resume.template = normalizeTemplate(template);
+    }
+
+    if (accentColor !== undefined) {
+      resume.accentColor = normalizeAccentColor(accentColor);
+    }
+
+    if (personalInfo !== undefined && typeof personalInfo === "object") {
+      const currentInfo = resume.personalInfo?.toObject
+        ? resume.personalInfo.toObject()
+        : resume.personalInfo || {};
       resume.personalInfo = {
-        ...resume.personalInfo.toObject(),
+        ...currentInfo,
         ...personalInfo,
       };
     }
@@ -142,23 +200,30 @@ export const updateResume = async (req, res) => {
       resume.projects = projects;
     }
 
-    if (skills !== undefined) {
-      const cleanedSkills = normalizeSkills(skills);
-      if (cleanedSkills !== undefined) {
-        resume.skills = cleanedSkills;
+    const arrayUpdates = [
+      ["skills", skills],
+      ["languages", languages],
+      ["certifications", certifications],
+      ["hobbies", hobbies],
+    ];
+
+    for (const [field, value] of arrayUpdates) {
+      if (value !== undefined) {
+        const cleaned = normalizeStringArray(value);
+        if (cleaned !== undefined) {
+          resume[field] = cleaned;
+        }
       }
     }
 
     const updatedResume = await resume.save();
 
-    res.status(200).json({
+    return res.status(200).json({
       message: "Resume updated successfully",
       resume: updatedResume,
     });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Failed to update resume", error: error.message });
+    return sendControllerError(res, "Failed to update resume", error);
   }
 };
 
@@ -182,7 +247,6 @@ export const deleteResume = async (req, res) => {
         .json({ message: "Forbidden: you do not own this resume" });
     }
 
-    // Normal user cannot delete a resume locked by admin
     if (resume.deleteLocked && !isAdminUser(req)) {
       return res.status(403).json({
         message: "This resume is locked by admin and cannot be deleted.",
@@ -191,10 +255,8 @@ export const deleteResume = async (req, res) => {
 
     await resume.deleteOne();
 
-    res.status(200).json({ message: "Resume deleted successfully" });
+    return res.status(200).json({ message: "Resume deleted successfully" });
   } catch (error) {
-    res
-      .status(500)
-      .json({ message: "Failed to delete resume", error: error.message });
+    return sendControllerError(res, "Failed to delete resume", error);
   }
 };

@@ -5,13 +5,13 @@ import ResumePreview from "./ResumePreview";
 import { ACCENT_COLORS } from "../lib/resumeEditor";
 
 const buildDummyResume = (templateId, user) => ({
-  title: `${user?.name ? user.name.split(" ")[0] : "Candidate"} — Resume`,
+  title: "Daniel — Resume",
   template: templateId || "classic",
   accentColor: "#0f172a",
   personalInfo: {
-    fullName: user?.name || "Uznain Rashid",
+    fullName: "Daniel Brooks",
     roleTitle: "Full-Stack Software Engineer",
-    email: user?.email || "uznain@example.com",
+    email: "daniel.brooks@example.com",
     phone: "+92 300 1234567",
     location: "Lahore, Pakistan",
     linkedin: "https://linkedin.com",
@@ -23,12 +23,42 @@ const buildDummyResume = (templateId, user) => ({
   experience: [
     {
       company: "Skylight Codeworks",
-      position: "Software Engineer",
+      position: "Senior Software Engineer",
       location: "Lahore",
-      startDate: "2026-01",
+      startDate: "2025-06",
       current: true,
       description:
-        "Built SSR/ISR storefronts, REST APIs, and reusable UI components with real-time previews.",
+        "Architected SSR/ISR storefronts, REST APIs, and reusable UI components with real-time previews.",
+    },
+    {
+      company: "Northstar Cloud Systems",
+      position: "Full-Stack Engineer",
+      location: "Islamabad",
+      startDate: "2023-08",
+      endDate: "2025-05",
+      current: false,
+      description:
+        "Delivered multi-tenant dashboards, role-based auth flows, and automated CI/CD release pipelines.",
+    },
+    {
+      company: "BluePeak Digital",
+      position: "Frontend Developer",
+      location: "Remote",
+      startDate: "2022-04",
+      endDate: "2023-07",
+      current: false,
+      description:
+        "Improved Core Web Vitals by 35% and built accessible React design system primitives.",
+    },
+    {
+      company: "Harborbyte Labs",
+      position: "Junior Software Engineer",
+      location: "Lahore",
+      startDate: "2021-07",
+      endDate: "2022-03",
+      current: false,
+      description:
+        "Maintained Node.js microservices, wrote integration tests, and resolved production API bottlenecks.",
     },
   ],
   education: [

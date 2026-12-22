@@ -45,7 +45,10 @@ function buildResumeHtml(resume = {}) {
     .join("");
 
   const skillsHtml = skills
-    .map((skill) => `<span class="tag">${escapeHtml(typeof skill === "string" ? skill : skill.name || "")}</span>`)
+    .map(
+      (skill) =>
+        `<span class="tag">${escapeHtml(typeof skill === "string" ? skill : skill.name || "")}</span>`
+    )
     .join("");
 
   return `
@@ -80,13 +83,34 @@ function buildResumeHtml(resume = {}) {
   `;
 }
 
+async function launchBrowser() {
+  const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_VERSION);
+
+  if (isServerless) {
+    const [{ default: puppeteerCore }, { default: chromium }] = await Promise.all([
+      import("puppeteer-core"),
+      import("@sparticuz/chromium"),
+    ]);
+
+    const executablePath = await chromium.executablePath();
+    return puppeteerCore.launch({
+      args: chromium.args,
+      defaultViewport: chromium.defaultViewport,
+      executablePath,
+      headless: chromium.headless,
+    });
+  }
+
+  return puppeteer.launch({
+    headless: true,
+    args: ["--no-sandbox", "--disable-setuid-sandbox"],
+  });
+}
+
 export async function generateResumePdfBuffer(resume) {
   let browser;
   try {
-    browser = await puppeteer.launch({
-      headless: true,
-      args: ["--no-sandbox", "--disable-setuid-sandbox"],
-    });
+    browser = await launchBrowser();
 
     const page = await browser.newPage();
     await page.setContent(buildResumeHtml(resume), { waitUntil: "networkidle0" });

@@ -26,6 +26,11 @@ const userSchema = new mongoose.Schema(
     resetPasswordTokenHash: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
     resetPasswordAttempts: { type: Number, default: 0, select: false },
+
+    // Direct Gmail OAuth (gmail.send) fields
+    gmailEmail: { type: String, default: "", lowercase: true, trim: true },
+    gmailRefreshTokenEncrypted: { type: String, default: "", select: false },
+    gmailConnectedAt: { type: Date, default: null },
   },
   { timestamps: true }
 );

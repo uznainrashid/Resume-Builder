@@ -80,7 +80,6 @@ export function AuthProvider({ children }) {
       body: normalizedPayload,
     });
 
-    // OTP verification pending ho to user state set na karein
     if (data?.requiresVerification || data?.user?.isEmailVerified === false) {
       setUser(null);
       if (typeof window !== "undefined" && normalizedPayload.email) {
@@ -134,19 +133,42 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  const getGmailConnectUrl = useCallback(async () => {
+    const data = await apiRequest("/auth/google/gmail/connect", {
+      method: "GET",
+    });
+    return data?.url || "";
+  }, []);
+
+  const gmailConnected = Boolean(user?.gmailEmail || user?.gmailConnected);
+
   const value = useMemo(
     () => ({
       user,
       loading,
       isAuthenticated: Boolean(user),
+      gmailConnected,
+      gmailEmail: user?.gmailEmail || "",
       login,
       signup,
       verifyEmail,
       resendOtp,
       logout,
       refreshUser: () => fetchUser(),
+      getGmailConnectUrl,
     }),
-    [user, loading, login, signup, verifyEmail, resendOtp, logout, fetchUser]
+    [
+      user,
+      loading,
+      gmailConnected,
+      login,
+      signup,
+      verifyEmail,
+      resendOtp,
+      logout,
+      fetchUser,
+      getGmailConnectUrl,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

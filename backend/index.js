@@ -7,6 +7,9 @@ import authRoutes from "./routes/authRoutes.js";
 import userRoutes from "./routes/userRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import resumeRoutes from "./routes/resumeRoutes.js";
+import gmailAuthRouter from "./routes/gmailAuth.js";
+import shareResumeRouter from "./routes/resumeShareRoutes.js";
+import { protect as authMiddleware } from "./middlewear/authMiddle.js";
 
 dotenv.config();
 connectDB();
@@ -14,7 +17,8 @@ connectDB();
 const app = express();
 app.set("trust proxy", 1);
 
-const FRONTEND_URL ="https://resume-builder-h8ws.vercel.app"; // Replace with your frontend URL
+const FRONTEND_URL = process.env.FRONTEND_URL;
+console.log("Frontend URL:", FRONTEND_URL); // Replace with your frontend URL
 
 app.use(
   cors({
@@ -34,6 +38,8 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/resumes", resumeRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/resumes", authMiddleware, shareResumeRouter);
+app.use("/api/auth/google/gmail", authMiddleware, gmailAuthRouter);
 
 // Global error handler
 app.use((err, req, res, next) => {

@@ -120,6 +120,7 @@ router.get("/callback", async (req, res) => {
     process.env.FRONTEND_URL || "http://localhost:3000"
   ).replace(/\/+$/, "");
 
+
   const { code, state, error: oauthError } = req.query;
   const parsed = parseState(state);
 

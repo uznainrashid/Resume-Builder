@@ -1,5 +1,3 @@
-import puppeteer from "puppeteer";
-
 function escapeHtml(value = "") {
   return String(value)
     .replace(/&/g, "&amp;")
@@ -20,7 +18,7 @@ function buildResumeHtml(resume = {}) {
       (exp) => `
         <div class="item">
           <div class="row">
-            <strong>${escapeHtml(exp.role || exp.title || "")}</strong>
+            <strong>${escapeHtml(exp.role || exp.title || exp.position || "")}</strong>
             <span>${escapeHtml(exp.period || exp.duration || "")}</span>
           </div>
           <div class="sub">${escapeHtml(exp.company || "")}</div>
@@ -47,7 +45,7 @@ function buildResumeHtml(resume = {}) {
   const skillsHtml = skills
     .map(
       (skill) =>
-        `<span class="tag">${escapeHtml(typeof skill === "string" ? skill : skill.name || "")}</span>`
+        `<span class="tag">${escapeHtml(typeof skill === "string" ? skill : skill?.name || "")}</span>`
     )
     .join("");
 
@@ -92,15 +90,18 @@ async function launchBrowser() {
       import("@sparticuz/chromium"),
     ]);
 
+    chromium.setGraphicsMode?.(false);
     const executablePath = await chromium.executablePath();
+
     return puppeteerCore.launch({
       args: chromium.args,
       defaultViewport: chromium.defaultViewport,
       executablePath,
-      headless: chromium.headless,
+      headless: chromium.headless ?? true,
     });
   }
 
+  const { default: puppeteer } = await import("puppeteer");
   return puppeteer.launch({
     headless: true,
     args: ["--no-sandbox", "--disable-setuid-sandbox"],

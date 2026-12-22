@@ -1,7 +1,5 @@
 @import "tailwindcss";
 
-@import "tailwindcss";
-
 :root {
   --bg-canvas: #F8FAFC;
   --bg-surface: #FFFFFF;
@@ -10,7 +8,7 @@
   --text-secondary: #475569;
   --border-subtle: #E2E8F0;
 
-  --brand-primary: #0F766E;      /* teal-700 */
+  --brand-primary: #0F766E;       /* teal-700 */
   --brand-primary-hover: #115E59; /* teal-800 */
   --brand-dark: #134E4A;          /* teal-900 */
   --brand-soft: #F0FDFA;          /* teal-50 */
@@ -41,8 +39,14 @@ body {
 
 @media print {
   @page {
-    size: A4;
+    size: A4 portrait;
     margin: 0;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
   }
 
   html,
@@ -50,14 +54,472 @@ body {
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    width: 210mm !important;
+    overflow: visible !important;
+  }
+
+  /* Sirf editor chrome/toolbar hide ho — template ke andar ka <header> ya <aside> NAHI */
+  .no-print,
+  .editor-toolbar,
+  .editor-sidebar,
+  nav {
+    display: none !important;
+  }
+
+  /* Preview wrapper full width */
+  .resume-print-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* Base sheet for all 5 templates */
+  .resume-print-sheet {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 auto !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+  }
+
+  /* =========================================================
+     1. SIDEBAR TIMELINE (2-column dark sidebar + timeline)
+     ========================================================= */
+  .resume-print-sheet[data-template="sidebar-timeline"],
+  .resume-template-sidebar-timeline {
+    padding: 0 !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col,
+  .resume-template-sidebar-timeline .resume-grid-2col,
+  .resume-grid-2col {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-height: 297mm !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-sidebar,
+  .resume-template-sidebar-timeline .resume-sidebar,
+  .resume-sidebar {
+    display: block !important;
+    visibility: visible !important;
+    flex: 0 0 34% !important;
+    width: 34% !important;
+    max-width: 34% !important;
+    background-color: var(--sidebar-bg, #0f172a) !important;
+    color: #ffffff !important;
+    padding: 12mm 8mm !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-main-col,
+  .resume-template-sidebar-timeline .resume-main-col,
+  .resume-main-col {
+    flex: 1 1 66% !important;
+    width: 66% !important;
+    min-width: 0 !important;
+    padding: 12mm 10mm !important;
+  }
+
+  /* =========================================================
+     2. PHOTO SPLIT (Header with left name + right avatar circle)
+     ========================================================= */
+  .resume-print-sheet[data-template="photo-split"],
+  .resume-template-photo-split {
+    padding: 12mm 14mm !important;
+  }
+
+  .resume-print-sheet[data-template="photo-split"] .resume-header,
+  .resume-template-photo-split .resume-header {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 16px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* =========================================================
+     3. EXECUTIVE BANNER (Full-width dark top banner)
+     ========================================================= */
+  .resume-print-sheet[data-template="executive-banner"],
+  .resume-template-executive-banner {
+    padding: 0 !important;
+  }
+
+  .resume-print-sheet[data-template="executive-banner"] .resume-banner,
+  .resume-template-executive-banner .resume-banner,
+  .resume-banner {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    background-color: var(--banner-bg, #0f172a) !important;
+    color: #ffffff !important;
+    padding: 12mm 14mm !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .resume-print-sheet[data-template="executive-banner"] .resume-body,
+  .resume-template-executive-banner .resume-body {
+    padding: 10mm 14mm 12mm !important;
+  }
+
+  /* =========================================================
+     4. CLASSIC ATS (Clean single-column, no photo)
+     ========================================================= */
+  .resume-print-sheet[data-template="classic-ats"],
+  .resume-print-sheet[data-template="classic"],
+  .resume-template-classic-ats {
+    padding: 12mm 14mm !important;
+    background: #ffffff !important;
+  }
+
+  /* =========================================================
+     5. MINIMAL ATS (Clean minimal single-column, no photo)
+     ========================================================= */
+  .resume-print-sheet[data-template="minimal-ats"],
+  .resume-print-sheet[data-template="minimal"],
+  .resume-template-minimal-ats {
+    padding: 12mm 14mm !important;
+    background: #ffffff !important;
+  }
+
+  /* Avatar / Images & Page-break protection (shared across all templates) */
+  .resume-print-sheet img {
+    display: block !important;
+    max-width: 100% !important;
+    object-fit: cover !important;
+    break-inside: avoid !important;
+  }
+
+  .resume-header,
+  .resume-section,
+  .resume-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+@media print {
+  /* Force Sidebar Timeline to stay side-by-side (never stacked) */
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col,
+  .resume-print-sheet[data-template="sidebar-timeline"] > div > div,
+  .resume-grid-2col {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-sidebar,
+  .resume-sidebar {
+    flex: 0 0 215px !important;
+    width: 215px !important;
+    min-width: 215px !important;
+    max-width: 215px !important;
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-main-col,
+  .resume-main-col {
+    flex: 1 1 0% !important;
+    width: auto !important;
+    min-width: 0 !important;
+  }
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+    visibility: visible !important;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  /* Sirf editor form & toolbar hide karein */
+  .no-print,
+  .editor-toolbar,
+  .editor-sidebar,
+  nav {
+    display: none !important;
+  }
+
+  /* Print container full width */
+  .resume-print-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
   }
 
   .resume-print-sheet {
-    padding: 12mm 14mm !important;
-    box-shadow: none !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
     border: none !important;
     border-radius: 0 !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+  }
+
+  /* 1. Executive Banner — dark top block kabhi gayab na ho */
+  .resume-print-sheet[data-template="executive-banner"] .resume-banner,
+  .resume-banner {
+    display: block !important;
+    width: 100% !important;
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    padding: 18px 22px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .resume-banner *,
+  .resume-sidebar * {
+    color: #ffffff !important;
+  }
+
+  /* 2. Sidebar Timeline — 2 columns side-by-side lock */
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col,
+  .resume-grid-2col {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-sidebar,
+  .resume-sidebar {
+    display: block !important;
+    flex: 0 0 34% !important;
+    width: 34% !important;
+    max-width: 34% !important;
+    background-color: #0f172a !important;
+    color: #ffffff !important;
+    padding: 18px 14px !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-main-col,
+  .resume-main-col {
+    display: block !important;
+    flex: 1 1 66% !important;
+    width: 66% !important;
+    min-width: 0 !important;
+    background: #ffffff !important;
+    padding: 18px 20px !important;
+  }
+
+  /* 3. Photo Split, Classic ATS, Minimal ATS */
+  .resume-print-sheet[data-template="photo-split"],
+  .resume-print-sheet[data-template="classic-ats"],
+  .resume-print-sheet[data-template="classic"],
+  .resume-print-sheet[data-template="minimal-ats"],
+  .resume-print-sheet[data-template="minimal"] {
+    padding: 12px 16px !important;
+    background: #ffffff !important;
+  }
+
+  .resume-section,
+  .resume-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
+@media print {
+  /* Sidebar Timeline — exact colors + full-height column match */
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col,
+  .resume-template-sidebar-timeline .resume-grid-2col,
+  .resume-grid-2col {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-height: 281mm !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-sidebar,
+  .resume-template-sidebar-timeline .resume-sidebar,
+  .resume-sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 0 0 34% !important;
+    width: 34% !important;
+    max-width: 34% !important;
+    background-color: var(--resume-accent, var(--sidebar-bg, #0f172a)) !important;
+    color: #ffffff !important;
+    padding: 18px 14px !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-main-col,
+  .resume-template-sidebar-timeline .resume-main-col,
+  .resume-main-col {
+    display: block !important;
+    flex: 1 1 66% !important;
+    width: 66% !important;
+    min-width: 0 !important;
+    background-color: #ffffff !important;
+    padding: 18px 20px !important;
+  }
+
+  /* Sidebar links & timeline dots stay readable on print */
+  .resume-sidebar a,
+  .resume-sidebar span,
+  .resume-sidebar p,
+  .resume-sidebar h2,
+  .resume-sidebar h3 {
+    color: #ffffff !important;
+  }
+}
+@media print {
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col,
+  .resume-template-sidebar-timeline .resume-grid-2col,
+  .resume-grid-2col {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  /* Agar flex abhi bhi stack kar raha ho to yeh 2 rules try karein */
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col > :first-child,
+  .resume-sidebar {
+    width: 34% !important;
+    min-width: 34% !important;
+    max-width: 34% !important;
+    flex: 0 0 34% !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col > :last-child,
+  .resume-main-col {
+    width: 66% !important;
+    min-width: 0 !important;
+    flex: 1 1 66% !important;
+  }
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-shadow: none !important;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    background: #ffffff !important;
+  }
+
+  .no-print,
+  .editor-toolbar,
+  .editor-sidebar,
+  nav {
+    display: none !important;
+  }
+
+  .resume-print-container {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .resume-print-sheet {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  /* Force side-by-side 2-column layout in Chrome/Edge print */
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-grid-2col,
+  .resume-grid-2col {
+    display: table !important;
+    table-layout: fixed !important;
+    width: 210mm !important;
+    min-height: 297mm !important;
+    border-collapse: collapse !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-sidebar,
+  .resume-sidebar {
+    display: table-cell !important;
+    width: 34% !important;
+    vertical-align: top !important;
+    background-color: var(--resume-accent, #071326) !important;
+    color: #ffffff !important;
+    padding: 28px 20px !important;
+  }
+
+  .resume-print-sheet[data-template="sidebar-timeline"] .resume-main-col,
+  .resume-main-col {
+    display: table-cell !important;
+    width: 66% !important;
+    vertical-align: top !important;
+    background-color: #ffffff !important;
+    padding: 28px 28px !important;
+  }
+
+  .resume-sidebar,
+  .resume-sidebar * {
+    color: #ffffff !important;
+  }
+
+  .resume-section,
+  .resume-item {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }

@@ -143,6 +143,7 @@ export const resumeEditorSchema = z
       fullName: z.string().trim().min(1, "Full name is required"),
       roleTitle: z.string().trim().optional().default(""),
       photoUrl: z.string().trim().optional().default(""),
+      photoPublicId: z.string().optional().default(""),
       email: z
         .string()
         .trim()

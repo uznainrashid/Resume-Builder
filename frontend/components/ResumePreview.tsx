@@ -153,7 +153,7 @@ function SectionsList({
   return (
     <div className="min-w-0">
       {personalInfo.summary && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Summary
           </h2>
@@ -164,7 +164,7 @@ function SectionsList({
       )}
 
       {experience.length > 0 && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Experience
           </h2>
@@ -177,7 +177,7 @@ function SectionsList({
             style={useTimeline ? { borderColor: accent } : undefined}
           >
             {experience.map((exp, idx) => (
-              <div key={exp._id || idx} className="relative min-w-0">
+              <div key={exp._id || idx} className="resume-item relative min-w-0">
                 {useTimeline && (
                   <span
                     className="h-2.5 w-2.5 rounded-full absolute -left-[21px] top-1.5"
@@ -218,7 +218,7 @@ function SectionsList({
       )}
 
       {education.length > 0 && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Education
           </h2>
@@ -233,7 +233,7 @@ function SectionsList({
             {education.map((edu, idx) => (
               <div
                 key={edu._id || idx}
-                className="relative flex flex-wrap justify-between items-baseline gap-2 min-w-0"
+                className="resume-item relative flex flex-wrap justify-between items-baseline gap-2 min-w-0"
               >
                 {useTimeline && (
                   <span
@@ -262,13 +262,13 @@ function SectionsList({
       )}
 
       {projects.length > 0 && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Projects
           </h2>
           <div className="space-y-3">
             {projects.map((proj, idx) => (
-              <div key={proj._id || idx} className="min-w-0">
+              <div key={proj._id || idx} className="resume-item min-w-0">
                 <div className="flex flex-wrap justify-between items-baseline gap-2 min-w-0">
                   <h3 className="text-sm font-semibold text-slate-900 break-words min-w-0">
                     {proj.name || "Project"}
@@ -301,7 +301,7 @@ function SectionsList({
       )}
 
       {certifications.length > 0 && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Certifications
           </h2>
@@ -316,7 +316,7 @@ function SectionsList({
       )}
 
       {skills.length > 0 && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Skills
           </h2>
@@ -344,7 +344,7 @@ function SectionsList({
       )}
 
       {languages.length > 0 && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Languages
           </h2>
@@ -355,7 +355,7 @@ function SectionsList({
       )}
 
       {hobbies.length > 0 && (
-        <section className="mt-5 min-w-0">
+        <section className="resume-section mt-5 min-w-0">
           <h2 className={headingClass} style={headingStyle}>
             Hobbies
           </h2>
@@ -382,17 +382,21 @@ export default function ResumePreview({
   const hobbies = Array.isArray(resume?.hobbies) ? resume.hobbies : [];
 
   const baseFrame =
-    "w-full min-w-0 overflow-hidden bg-white text-slate-900 shadow-sm print:shadow-none print:border-none print:p-0 print:[-webkit-print-color-adjust:exact]";
+    "resume-print-sheet w-full min-w-0 overflow-hidden bg-white text-slate-900 shadow-sm print:shadow-none print:border-none print:rounded-none print:[-webkit-print-color-adjust:exact]";
+
+  const accentVarStyle = { "--resume-accent": accent };
 
   // 1. Photo Split
   if (activeTemplate === "photo-split") {
     const initial = (personalInfo.fullName || "U").charAt(0).toUpperCase();
     return (
       <div
+        data-template="photo-split"
+        style={accentVarStyle}
         className={`${baseFrame} font-sans border border-slate-200 rounded-xl p-5 sm:p-8`}
       >
         <header
-          className="flex flex-col sm:flex-row items-start justify-between gap-4 border-b-2 pb-4"
+          className="resume-header flex flex-col sm:flex-row items-start justify-between gap-4 border-b-2 pb-4"
           style={{ borderColor: accent }}
         >
           <div className="min-w-0 flex-1">
@@ -426,8 +430,8 @@ export default function ResumePreview({
           )}
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 mt-5 min-w-0">
-          <div className="md:col-span-7 min-w-0">
+        <div className="grid grid-cols-1 md:grid-cols-12 print:grid-cols-12 gap-6 mt-5 min-w-0">
+          <div className="md:col-span-7 print:col-span-7 min-w-0">
             <SectionsList
               resume={{
                 ...resume,
@@ -440,7 +444,7 @@ export default function ResumePreview({
               headingClass="text-xs font-bold uppercase tracking-widest border-b border-slate-200 pb-1 mb-2"
             />
           </div>
-          <div className="md:col-span-5 md:border-l border-slate-200 md:pl-5 min-w-0">
+          <div className="md:col-span-5 print:col-span-5 md:border-l print:border-l border-slate-200 md:pl-5 print:pl-5 min-w-0">
             <SectionsList
               resume={{
                 ...resume,
@@ -455,7 +459,7 @@ export default function ResumePreview({
               skillMode="comma"
             />
             {languages.length > 0 && (
-              <section className="mt-5 min-w-0">
+              <section className="resume-section mt-5 min-w-0">
                 <h2
                   className="text-xs font-bold uppercase tracking-widest border-b border-slate-200 pb-1 mb-2"
                   style={{ color: accent }}
@@ -477,10 +481,12 @@ export default function ResumePreview({
   if (activeTemplate === "banner-executive") {
     return (
       <div
+        data-template="executive-banner"
+        style={accentVarStyle}
         className={`${baseFrame} font-sans border border-slate-200 rounded-xl`}
       >
         <header
-          className="text-white px-5 sm:px-8 py-6 min-w-0"
+          className="resume-banner text-white px-5 sm:px-8 py-6 min-w-0"
           style={{ backgroundColor: accent }}
         >
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight break-words">
@@ -494,7 +500,7 @@ export default function ResumePreview({
           <ContactLinks personalInfo={personalInfo} light />
         </header>
 
-        <div className="px-5 sm:px-8 pb-8 pt-2 min-w-0">
+        <div className="resume-body px-5 sm:px-8 pb-8 pt-2 min-w-0">
           <SectionsList
             resume={resume}
             accent={accent}
@@ -511,102 +517,106 @@ export default function ResumePreview({
     const initial = (personalInfo.fullName || "U").charAt(0).toUpperCase();
     return (
       <div
-        className={`${baseFrame} font-sans border border-slate-200 rounded-xl grid grid-cols-1 md:grid-cols-12`}
+        data-template="sidebar-timeline"
+        style={accentVarStyle}
+        className={`${baseFrame} font-sans border border-slate-200 rounded-xl`}
       >
-        <aside
-          className="md:col-span-4 min-w-0 text-white p-5 sm:p-6 space-y-5"
-          style={{ backgroundColor: accent }}
-        >
-          <div className="flex justify-center">
-            {personalInfo.photoUrl ? (
-              <img
-                src={personalInfo.photoUrl}
-                alt={personalInfo.fullName || "Profile"}
-                className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover border-2 border-white/70"
-              />
-            ) : (
-              <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-black/20 border-2 border-white/70 flex items-center justify-center text-2xl font-bold">
-                {initial}
-              </div>
+        <div className="resume-grid-2col grid grid-cols-1 md:grid-cols-12 print:grid-cols-12">
+          <aside
+            className="resume-sidebar md:col-span-4 print:col-span-4 min-w-0 text-white p-5 sm:p-6 space-y-5"
+            style={{ backgroundColor: accent }}
+          >
+            <div className="flex justify-center">
+              {personalInfo.photoUrl ? (
+                <img
+                  src={personalInfo.photoUrl}
+                  alt={personalInfo.fullName || "Profile"}
+                  className="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover border-2 border-white/70"
+                />
+              ) : (
+                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-black/20 border-2 border-white/70 flex items-center justify-center text-2xl font-bold">
+                  {initial}
+                </div>
+              )}
+            </div>
+
+            {personalInfo.summary && (
+              <section className="resume-section min-w-0">
+                <h2 className="text-[11px] font-bold uppercase tracking-widest text-white/90 border-b border-white/25 pb-1 mb-2">
+                  About Me
+                </h2>
+                <p className="text-xs text-white/90 leading-relaxed break-words">
+                  {personalInfo.summary}
+                </p>
+              </section>
             )}
-          </div>
 
-          {personalInfo.summary && (
-            <section className="min-w-0">
+            <section className="resume-section min-w-0">
               <h2 className="text-[11px] font-bold uppercase tracking-widest text-white/90 border-b border-white/25 pb-1 mb-2">
-                About Me
+                Links &amp; Contact
               </h2>
-              <p className="text-xs text-white/90 leading-relaxed break-words">
-                {personalInfo.summary}
-              </p>
+              <ContactLinks personalInfo={personalInfo} light stacked />
             </section>
-          )}
 
-          <section className="min-w-0">
-            <h2 className="text-[11px] font-bold uppercase tracking-widest text-white/90 border-b border-white/25 pb-1 mb-2">
-              Links &amp; Contact
-            </h2>
-            <ContactLinks personalInfo={personalInfo} light stacked />
-          </section>
-
-          {languages.length > 0 && (
-            <section className="min-w-0">
-              <h2 className="text-[11px] font-bold uppercase tracking-widest text-white/90 border-b border-white/25 pb-1 mb-2">
-                Languages
-              </h2>
-              <ul className="text-xs text-white/90 space-y-1">
-                {languages.map((lang, idx) => (
-                  <li key={`${lang}-${idx}`} className="break-words">
-                    {lang}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
-          {hobbies.length > 0 && (
-            <section className="min-w-0">
-              <h2 className="text-[11px] font-bold uppercase tracking-widest text-white/90 border-b border-white/25 pb-1 mb-2">
-                Hobbies
-              </h2>
-              <ul className="list-disc list-inside text-xs text-white/90 space-y-1">
-                {hobbies.map((hobby, idx) => (
-                  <li key={`${hobby}-${idx}`} className="break-words">
-                    {hobby}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-        </aside>
-
-        <main className="md:col-span-8 min-w-0 p-5 sm:p-8">
-          <header className="border-b border-slate-200 pb-4 min-w-0">
-            <h1
-              className="text-xl sm:text-2xl font-bold uppercase tracking-tight break-words"
-              style={{ color: accent }}
-            >
-              {personalInfo.fullName || "Your Name"}
-            </h1>
-            {personalInfo.roleTitle && (
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-1 break-words">
-                {personalInfo.roleTitle}
-              </p>
+            {languages.length > 0 && (
+              <section className="resume-section min-w-0">
+                <h2 className="text-[11px] font-bold uppercase tracking-widest text-white/90 border-b border-white/25 pb-1 mb-2">
+                  Languages
+                </h2>
+                <ul className="text-xs text-white/90 space-y-1">
+                  {languages.map((lang, idx) => (
+                    <li key={`${lang}-${idx}`} className="break-words">
+                      {lang}
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
-          </header>
 
-          <SectionsList
-            resume={{
-              ...resume,
-              personalInfo: { ...personalInfo, summary: "" },
-              languages: [],
-              hobbies: [],
-            }}
-            accent={accent}
-            headingClass="text-xs font-bold uppercase tracking-widest border-b border-slate-200 pb-1 mb-2"
-            useTimeline
-          />
-        </main>
+            {hobbies.length > 0 && (
+              <section className="resume-section min-w-0">
+                <h2 className="text-[11px] font-bold uppercase tracking-widest text-white/90 border-b border-white/25 pb-1 mb-2">
+                  Hobbies
+                </h2>
+                <ul className="list-disc list-inside text-xs text-white/90 space-y-1">
+                  {hobbies.map((hobby, idx) => (
+                    <li key={`${hobby}-${idx}`} className="break-words">
+                      {hobby}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </aside>
+
+          <main className="resume-main-col md:col-span-8 print:col-span-8 min-w-0 p-5 sm:p-8">
+            <header className="resume-header border-b border-slate-200 pb-4 min-w-0">
+              <h1
+                className="text-xl sm:text-2xl font-bold uppercase tracking-tight break-words"
+                style={{ color: accent }}
+              >
+                {personalInfo.fullName || "Your Name"}
+              </h1>
+              {personalInfo.roleTitle && (
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mt-1 break-words">
+                  {personalInfo.roleTitle}
+                </p>
+              )}
+            </header>
+
+            <SectionsList
+              resume={{
+                ...resume,
+                personalInfo: { ...personalInfo, summary: "" },
+                languages: [],
+                hobbies: [],
+              }}
+              accent={accent}
+              headingClass="text-xs font-bold uppercase tracking-widest border-b border-slate-200 pb-1 mb-2"
+              useTimeline
+            />
+          </main>
+        </div>
       </div>
     );
   }
@@ -615,10 +625,12 @@ export default function ResumePreview({
   if (activeTemplate === "classic") {
     return (
       <div
+        data-template="classic"
+        style={accentVarStyle}
         className={`${baseFrame} font-serif border border-slate-300 rounded-none p-5 sm:p-9`}
       >
         <header
-          className="text-center border-b-2 pb-4 min-w-0"
+          className="resume-header text-center border-b-2 pb-4 min-w-0"
           style={{ borderColor: accent }}
         >
           <h1
@@ -648,9 +660,11 @@ export default function ResumePreview({
   // 5. Minimal ATS (default fallback)
   return (
     <div
+      data-template="minimal"
+      style={accentVarStyle}
       className={`${baseFrame} font-sans border border-slate-200 rounded-xl p-5 sm:p-8`}
     >
-      <header className="border-b border-slate-200 pb-4 min-w-0">
+      <header className="resume-header border-b border-slate-200 pb-4 min-w-0">
         <h1
           className="text-xl sm:text-2xl font-normal tracking-tight break-words"
           style={{ color: accent }}

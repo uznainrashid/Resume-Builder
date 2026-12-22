@@ -20,6 +20,30 @@ function normalizeTemplateKey(raw = "") {
   return "executive-banner";
 }
 
+function extractSocialLinks(resume = {}, info = {}) {
+  const linksObj = resume?.links || {};
+  const linkedin = toExternalHref(
+    info.linkedin || resume?.linkedin || linksObj.linkedin
+  );
+  const github = toExternalHref(
+    info.github || resume?.github || linksObj.github
+  );
+  const portfolio = toExternalHref(
+    info.portfolio ||
+      info.website ||
+      resume?.portfolio ||
+      resume?.website ||
+      linksObj.portfolio ||
+      linksObj.website
+  );
+
+  return [
+    linkedin ? { label: "LinkedIn", href: linkedin } : null,
+    github ? { label: "GitHub", href: github } : null,
+    portfolio ? { label: "Portfolio", href: portfolio } : null,
+  ].filter(Boolean);
+}
+
 export function generateResumePdfBuffer(resume = {}, options = {}) {
   return new Promise((resolve, reject) => {
     const templateKey = normalizeTemplateKey(
@@ -42,6 +66,7 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
     doc.on("error", reject);
 
     const info = resume.personalInfo || {};
+    const socialLinks = extractSocialLinks(resume, info);
     const experience = Array.isArray(resume.experience) ? resume.experience : [];
     const education = Array.isArray(resume.education) ? resume.education : [];
     const projects = Array.isArray(resume.projects) ? resume.projects : [];
@@ -57,15 +82,90 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
     const contentWidth = pageWidth - leftMargin - doc.page.margins.right;
     const bottomLimit = doc.page.height - 44;
 
-    const contactLine = [info.email, info.phone, info.location]
-      .filter(Boolean)
-      .join("  •  ");
+    const metaItems = [
+      info.email
+        ? {
+            label: String(info.email).trim(),
+            href: `mailto:${String(info.email).trim()}`,
+            underline: true,
+          }
+        : null,
+      info.phone ? { label: String(info.phone).trim(), href: null } : null,
+      info.location
+        ? { label: String(info.location).trim(), href: null }
+        : null,
+      ...socialLinks.map((item) => ({ ...item, underline: true })),
+    ].filter(Boolean);
+
+    const drawMetaRow = (
+      startX,
+      startY,
+      maxWidth,
+      { fontSize = 8.8, color = "#475569", linkColor = null, rowGap = 3 } = {}
+    ) => {
+      if (!metaItems.length) {
+        doc.x = startX;
+        return startY;
+      }
+
+      const sep = "  •  ";
+      let x = startX;
+      let y = startY;
+
+      doc.font("Helvetica").fontSize(fontSize);
+      const sepWidth = doc.widthOfString(sep);
+      const lineHeight = doc.currentLineHeight(true);
+
+      metaItems.forEach((item, idx) => {
+        const labelWidth = doc.widthOfString(item.label);
+        const needsSep = idx > 0;
+
+        if (
+          x > startX &&
+          x + (needsSep ? sepWidth : 0) + labelWidth > startX + maxWidth
+        ) {
+          y += lineHeight + rowGap;
+          x = startX;
+        }
+
+        if (needsSep && x > startX) {
+          doc.fillColor(color).text(sep, x, y, { lineBreak: false });
+          x += sepWidth;
+        }
+
+        const activeColor = item.href ? linkColor || color : color;
+        doc.fillColor(activeColor).text(item.label, x, y, {
+          lineBreak: false,
+          ...(item.href ? { link: item.href } : {}),
+        });
+
+        if (item.underline && item.href) {
+          const underlineY = y + lineHeight - 1.5;
+          doc
+            .save()
+            .moveTo(x, underlineY)
+            .lineTo(x + labelWidth, underlineY)
+            .strokeColor(activeColor)
+            .lineWidth(0.6)
+            .stroke()
+            .restore();
+        }
+
+        x += labelWidth;
+      });
+
+      const nextY = y + lineHeight + rowGap;
+      doc.x = startX;
+      doc.y = nextY;
+      return nextY;
+    };
 
     console.log("PDF OPTIONS:", {
       template: templateKey,
       accent,
       resumeTemplate: resume?.template,
       resumeAccent: resume?.accentColor,
+      linksCount: socialLinks.length,
     });
 
     // 1. PHOTO SPLIT
@@ -101,15 +201,12 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
         headerCursorY = doc.y + 3;
       }
 
-      if (contactLine) {
-        doc
-          .font("Helvetica")
-          .fontSize(8.2)
-          .fillColor("#475569")
-          .text(contactLine, leftMargin, headerCursorY, {
-            width: headerTextWidth,
-          });
-        headerCursorY = doc.y + 4;
+      if (metaItems.length) {
+        headerCursorY = drawMetaRow(leftMargin, headerCursorY, headerTextWidth, {
+          fontSize: 8.2,
+          color: "#475569",
+          linkColor: accent,
+        });
       }
 
       doc.save();
@@ -441,15 +538,7 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
             : null,
           info.phone ? { label: info.phone, href: null } : null,
           info.location ? { label: info.location, href: null } : null,
-          info.linkedin
-            ? { label: "LinkedIn", href: toExternalHref(info.linkedin) }
-            : null,
-          info.github
-            ? { label: "GitHub", href: toExternalHref(info.github) }
-            : null,
-          info.portfolio
-            ? { label: "Portfolio", href: toExternalHref(info.portfolio) }
-            : null,
+          ...socialLinks,
         ].filter(Boolean);
 
         if (contactItems.length && addRailHeading("Links & Contact")) {
@@ -751,6 +840,7 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
     const ensureSpace = (needed = 40) => {
       if (doc.y + needed > bottomLimit) {
         doc.addPage();
+        doc.x = leftMargin;
       }
     };
 
@@ -759,14 +849,14 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
 
     if (templateKey === "executive-banner") {
       doc.save();
-      doc.rect(0, 0, pageWidth, 108).fill(accent);
+      doc.rect(0, 0, pageWidth, 118).fill(accent);
       doc.restore();
 
       doc
         .fillColor("#FFFFFF")
         .font("Helvetica-Bold")
         .fontSize(20)
-        .text(info.fullName || resume.title || "Resume", leftMargin, 28, {
+        .text(info.fullName || resume.title || "Resume", leftMargin, 24, {
           width: contentWidth,
         });
 
@@ -776,43 +866,45 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
           .font("Helvetica")
           .fontSize(11)
           .fillColor("#F3F4F6")
-          .text(info.roleTitle, { width: contentWidth });
+          .text(info.roleTitle, leftMargin, doc.y, { width: contentWidth });
       }
 
-      if (contactLine) {
-        doc
-          .moveDown(0.35)
-          .font("Helvetica")
-          .fontSize(9)
-          .fillColor("#E5E7EB")
-          .text(contactLine, { width: contentWidth });
+      if (metaItems.length) {
+        doc.y = drawMetaRow(leftMargin, doc.y + 4, contentWidth, {
+          fontSize: 9,
+          color: "#E5E7EB",
+          linkColor: "#FFFFFF",
+        });
       }
 
-      doc.y = 128;
+      doc.x = leftMargin;
+      doc.y = 136;
     } else if (isClassic) {
-      // Classic ATS: centered/structured header + crisp accent bottom rule
       doc
         .fillColor(accent)
         .font("Helvetica-Bold")
         .fontSize(20)
-        .text(info.fullName || resume.title || "Resume", { align: "left" });
+        .text(info.fullName || resume.title || "Resume", leftMargin, doc.y, {
+          width: contentWidth,
+          align: "left",
+        });
       if (info.roleTitle) {
         doc
           .moveDown(0.15)
           .font("Helvetica-Bold")
           .fontSize(10.5)
           .fillColor("#334155")
-          .text(info.roleTitle);
+          .text(info.roleTitle, leftMargin, doc.y, { width: contentWidth });
       }
-      if (contactLine) {
-        doc
-          .moveDown(0.3)
-          .font("Helvetica")
-          .fontSize(9)
-          .fillColor("#475569")
-          .text(contactLine);
+      if (metaItems.length) {
+        doc.y = drawMetaRow(leftMargin, doc.y + 4, contentWidth, {
+          fontSize: 9,
+          color: "#475569",
+          linkColor: accent,
+        });
       }
-      doc.moveDown(0.45);
+      doc.x = leftMargin;
+      doc.moveDown(0.35);
       doc
         .moveTo(leftMargin, doc.y)
         .lineTo(leftMargin + contentWidth, doc.y)
@@ -821,29 +913,31 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
         .stroke();
       doc.moveDown(0.5);
     } else {
-      // Minimal ATS: clean typography, subtle divider
+      // Minimal ATS: accent color on heading & links, clean subtle divider
       doc
         .fillColor(accent)
         .font("Helvetica-Bold")
         .fontSize(22)
-        .text(info.fullName || resume.title || "Resume");
+        .text(info.fullName || resume.title || "Resume", leftMargin, doc.y, {
+          width: contentWidth,
+        });
       if (info.roleTitle) {
         doc
           .moveDown(0.2)
           .font("Helvetica")
           .fontSize(10.5)
           .fillColor("#374151")
-          .text(info.roleTitle);
+          .text(info.roleTitle, leftMargin, doc.y, { width: contentWidth });
       }
-      if (contactLine) {
-        doc
-          .moveDown(0.3)
-          .font("Helvetica")
-          .fontSize(9)
-          .fillColor("#6B7280")
-          .text(contactLine);
+      if (metaItems.length) {
+        doc.y = drawMetaRow(leftMargin, doc.y + 4, contentWidth, {
+          fontSize: 9,
+          color: "#6B7280",
+          linkColor: accent,
+        });
       }
-      doc.moveDown(0.8);
+      doc.x = leftMargin;
+      doc.moveDown(0.65);
     }
 
     const addSection = (title) => {
@@ -852,14 +946,15 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
       doc
         .font("Helvetica-Bold")
         .fontSize(10.5)
-        .fillColor(isMinimal ? "#111827" : accent)
-        .text(title.toUpperCase());
+        .fillColor(accent)
+        .text(title.toUpperCase(), leftMargin, doc.y, { width: contentWidth });
       doc
         .moveTo(leftMargin, doc.y + 2)
         .lineTo(leftMargin + contentWidth, doc.y + 2)
         .strokeColor(isMinimal ? "#E5E7EB" : accent)
         .lineWidth(isMinimal ? 0.6 : isClassic ? 1.2 : 1)
         .stroke();
+      doc.x = leftMargin;
       doc.moveDown(0.45);
     };
 
@@ -870,7 +965,10 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
         .font("Helvetica")
         .fontSize(9.8)
         .fillColor("#1F2937")
-        .text(resume.summary || info.summary, { lineGap: 2 });
+        .text(resume.summary || info.summary, leftMargin, doc.y, {
+          width: contentWidth,
+          lineGap: 2,
+        });
     }
 
     if (experience.length) {
@@ -885,7 +983,10 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
           .font("Helvetica-Bold")
           .fontSize(10.2)
           .fillColor("#111827")
-          .text(title, { continued: Boolean(period) });
+          .text(title, leftMargin, doc.y, {
+            width: contentWidth,
+            continued: Boolean(period),
+          });
         if (period) {
           doc
             .font("Helvetica")
@@ -897,8 +998,8 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
           doc
             .font("Helvetica")
             .fontSize(9.2)
-            .fillColor(isMinimal ? "#374151" : accent)
-            .text(exp.company);
+            .fillColor(accent)
+            .text(exp.company, leftMargin, doc.y, { width: contentWidth });
         }
         if (exp.description) {
           doc
@@ -906,7 +1007,10 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
             .font("Helvetica")
             .fontSize(9.3)
             .fillColor("#1F2937")
-            .text(exp.description, { lineGap: 1.5 });
+            .text(exp.description, leftMargin, doc.y, {
+              width: contentWidth,
+              lineGap: 1.5,
+            });
         }
         doc.moveDown(0.45);
       }
@@ -923,7 +1027,10 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
           .font("Helvetica-Bold")
           .fontSize(10)
           .fillColor("#111827")
-          .text(label, { continued: Boolean(period) });
+          .text(label, leftMargin, doc.y, {
+            width: contentWidth,
+            continued: Boolean(period),
+          });
         if (period) {
           doc
             .font("Helvetica")
@@ -939,7 +1046,7 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
             .font("Helvetica")
             .fontSize(9.2)
             .fillColor("#374151")
-            .text(sub);
+            .text(sub, leftMargin, doc.y, { width: contentWidth });
         }
         doc.moveDown(0.35);
       }
@@ -953,20 +1060,23 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
           .font("Helvetica-Bold")
           .fontSize(10)
           .fillColor("#111827")
-          .text(proj.name || "");
+          .text(proj.name || "", leftMargin, doc.y, { width: contentWidth });
         if (proj.techStack) {
           doc
             .font("Helvetica")
             .fontSize(8.8)
-            .fillColor(isMinimal ? "#4B5563" : accent)
-            .text(proj.techStack);
+            .fillColor(accent)
+            .text(proj.techStack, leftMargin, doc.y, { width: contentWidth });
         }
         if (proj.description) {
           doc
             .font("Helvetica")
             .fontSize(9.2)
             .fillColor("#1F2937")
-            .text(proj.description, { lineGap: 1.5 });
+            .text(proj.description, leftMargin, doc.y, {
+              width: contentWidth,
+              lineGap: 1.5,
+            });
         }
         const liveHref = toExternalHref(proj.liveUrl);
         const repoHref = toExternalHref(proj.repoUrl);
@@ -975,9 +1085,9 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
             .moveDown(0.15)
             .font("Helvetica")
             .fontSize(8.6)
-            .fillColor(isMinimal ? "#374151" : accent);
+            .fillColor(accent);
           if (liveHref) {
-            doc.text("Live Demo", {
+            doc.text("Live Demo", leftMargin, doc.y, {
               link: liveHref,
               underline: true,
               continued: Boolean(repoHref),
@@ -1002,7 +1112,10 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
           .font("Helvetica")
           .fontSize(9.2)
           .fillColor("#1F2937")
-          .text(`•  ${cert}`, { lineGap: 1.5 });
+          .text(`•  ${cert}`, leftMargin, doc.y, {
+            width: contentWidth,
+            lineGap: 1.5,
+          });
         doc.moveDown(0.2);
       }
     }
@@ -1019,7 +1132,9 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
             .map((s) => (typeof s === "string" ? s : s?.name || ""))
             .filter(Boolean)
             .join("  •  "),
-          { lineGap: 2 }
+          leftMargin,
+          doc.y,
+          { width: contentWidth, lineGap: 2 }
         );
     }
 
@@ -1030,7 +1145,10 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
         .font("Helvetica")
         .fontSize(9.2)
         .fillColor("#1F2937")
-        .text(languages.join(", "), { lineGap: 1.5 });
+        .text(languages.join(", "), leftMargin, doc.y, {
+          width: contentWidth,
+          lineGap: 1.5,
+        });
     }
 
     if (hobbies.length) {
@@ -1040,7 +1158,10 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
         .font("Helvetica")
         .fontSize(9.2)
         .fillColor("#1F2937")
-        .text(hobbies.join(", "), { lineGap: 1.5 });
+        .text(hobbies.join(", "), leftMargin, doc.y, {
+          width: contentWidth,
+          lineGap: 1.5,
+        });
     }
 
     doc.flushPages();

@@ -119,6 +119,7 @@ const resumeSchema = new mongoose.Schema(
       fullName: { type: String, default: "", trim: true },
       roleTitle: { type: String, default: "", trim: true },
       photoUrl: { type: String, default: "", trim: true },
+      photoPublicId: { type: String, default: "", trim: true },
       email: { type: String, default: "", trim: true },
       phone: {
         type: String,

@@ -16,8 +16,19 @@ import {
   resumeEditorSchema,
 } from "../lib/resumeEditor";
 
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.VITE_API_URL ||
+  ""
+).replace(/\/+$/, "");
+
+function buildUploadEndpoint(path) {
+  if (!API_BASE) return `/api${path}`;
+  return API_BASE.endsWith("/api") ? `${API_BASE}${path}` : `${API_BASE}/api${path}`;
+}
+
 /**
- * Resume editor state, validation, hydration, and save workflows ko manage karta hai.
+ * Resume editor state, validation, hydration, Cloudinary photo upload, and save workflows ko manage karta hai.
  * @param {{ activeId: string, isAuthenticated: boolean, queryTemplate?: string | null }} params
  */
 export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
@@ -25,6 +36,9 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
   const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [removingPhoto, setRemovingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [saveCount, setSaveCount] = useState(0);
@@ -43,12 +57,19 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
         const data = await apiRequest(`/resumes/${activeId}`);
         const doc = data.resume ?? data;
         const resolved = resolveTemplate(doc.template, queryTemplate);
+        const hydrated = hydrateResumeDoc(doc);
 
         setTemplate(resolved);
         setAccentColor(doc.accentColor || DEFAULT_ACCENT);
         setResume({
-          ...hydrateResumeDoc(doc),
+          ...hydrated,
           _id: doc?._id || activeId,
+          personalInfo: {
+            ...hydrated.personalInfo,
+            photoUrl: doc?.personalInfo?.photoUrl || hydrated.personalInfo?.photoUrl || "",
+            photoPublicId:
+              doc?.personalInfo?.photoPublicId || hydrated.personalInfo?.photoPublicId || "",
+          },
         });
       } catch (err) {
         setError(err.message || "Failed to load resume");
@@ -95,6 +116,100 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
       }));
     } else {
       clearErrorKey("personalInfo.phone");
+    }
+  };
+
+  // Cloudinary avatar upload (purani photoPublicId ho to replace/cleanup ke sath)
+  const handlePhotoUpload = async (e) => {
+    const file = e?.target?.files?.[0];
+    if (!file) return;
+
+    setPhotoError("");
+    setError("");
+
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type)) {
+      setPhotoError("Only PNG, JPG, or WEBP images are allowed.");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 3 * 1024 * 1024) {
+      setPhotoError("Image must be 3MB or smaller.");
+      e.target.value = "";
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("avatar", file);
+    if (resume?.personalInfo?.photoPublicId) {
+      formData.append("previousPublicId", resume.personalInfo.photoPublicId);
+    }
+
+    setUploadingPhoto(true);
+    try {
+      const res = await fetch(buildUploadEndpoint("/upload/avatar"), {
+        method: "POST",
+        body: formData,
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || "Failed to upload avatar");
+      }
+
+      setResume((prev) => ({
+        ...prev,
+        personalInfo: {
+          ...(prev.personalInfo || {}),
+          photoUrl: data?.url || "",
+          photoPublicId: data?.publicId || "",
+        },
+      }));
+      clearErrorKey("personalInfo.photoUrl");
+      setSuccessMsg("Photo uploaded! Click Save to persist.");
+      setTimeout(() => setSuccessMsg(""), 2500);
+    } catch (err) {
+      setPhotoError(err?.message || "Could not upload photo");
+    } finally {
+      setUploadingPhoto(false);
+      if (e?.target) e.target.value = "";
+    }
+  };
+
+  // Cloudinary se photo delete aur state clear
+  const handleRemovePhoto = async () => {
+    setPhotoError("");
+    setError("");
+
+    const publicId = String(resume?.personalInfo?.photoPublicId || "").trim();
+    setRemovingPhoto(true);
+    try {
+      if (publicId) {
+        const res = await fetch(buildUploadEndpoint("/upload/avatar"), {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publicId }),
+          credentials: "include",
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.message || "Failed to remove avatar");
+        }
+      }
+
+      setResume((prev) => ({
+        ...prev,
+        personalInfo: {
+          ...(prev.personalInfo || {}),
+          photoUrl: "",
+          photoPublicId: "",
+        },
+      }));
+      clearErrorKey("personalInfo.photoUrl");
+    } catch (err) {
+      setPhotoError(err?.message || "Could not remove photo");
+    } finally {
+      setRemovingPhoto(false);
     }
   };
 
@@ -166,6 +281,8 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
       accentColor,
       personalInfo: {
         ...resume.personalInfo,
+        photoUrl: resume.personalInfo?.photoUrl || "",
+        photoPublicId: resume.personalInfo?.photoPublicId || "",
         linkedin: normalizeUrl(resume.personalInfo.linkedin),
         github: normalizeUrl(resume.personalInfo.github),
         portfolio: normalizeUrl(resume.personalInfo.portfolio),
@@ -185,6 +302,8 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
       accentColor: accentColor || DEFAULT_ACCENT,
       personalInfo: {
         ...resume.personalInfo,
+        photoUrl: resume.personalInfo?.photoUrl || "",
+        photoPublicId: resume.personalInfo?.photoPublicId || "",
         linkedin: normalizeUrl(resume.personalInfo.linkedin),
         github: normalizeUrl(resume.personalInfo.github),
         portfolio: normalizeUrl(resume.personalInfo.portfolio),
@@ -203,19 +322,42 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
       return;
     }
 
+    const payload = {
+      ...parsed.data,
+      personalInfo: {
+        ...parsed.data.personalInfo,
+        photoUrl: candidate.personalInfo.photoUrl,
+        photoPublicId: candidate.personalInfo.photoPublicId,
+      },
+    };
+
     setFieldErrors({});
     setSaving(true);
     try {
       const data = await apiRequest(`/resumes/${activeId}`, {
         method: "PUT",
-        body: parsed.data,
+        body: payload,
       });
       const updated = data?.resume ?? data;
 
       if (updated && typeof updated === "object") {
+        const hydrated = hydrateResumeDoc(updated);
         setResume((prev) => ({
-          ...hydrateResumeDoc(updated),
+          ...hydrated,
           _id: updated._id || prev._id || activeId,
+          personalInfo: {
+            ...hydrated.personalInfo,
+            photoUrl:
+              updated?.personalInfo?.photoUrl ??
+              hydrated.personalInfo?.photoUrl ??
+              prev.personalInfo?.photoUrl ??
+              "",
+            photoPublicId:
+              updated?.personalInfo?.photoPublicId ??
+              hydrated.personalInfo?.photoPublicId ??
+              prev.personalInfo?.photoPublicId ??
+              "",
+          },
         }));
       }
       if (updated?.template && ALLOWED_TEMPLATE_IDS.includes(updated.template)) {
@@ -244,6 +386,9 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
     setTemplate,
     loading,
     saving,
+    uploadingPhoto,
+    removingPhoto,
+    photoError,
     error,
     successMsg,
     saveCount,
@@ -254,6 +399,8 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
     handleTitleChange,
     handlePersonalChange,
     handlePhoneBlur,
+    handlePhotoUpload,
+    handleRemovePhoto,
     addItem,
     updateItem,
     removeItem,

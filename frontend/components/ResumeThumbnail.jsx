@@ -3,7 +3,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import ResumePreview from "./ResumePreview";
 
-function ResumeThumbnail({ resume }) {
+function ResumeThumbnail({ resume, template = "", accentColor = "" }) {
   const containerRef = useRef(null);
   const [scale, setScale] = useState(0.42);
 
@@ -29,6 +29,9 @@ function ResumeThumbnail({ resume }) {
     return () => window.removeEventListener("resize", updateScale);
   }, []);
 
+  const activeTemplate = template || resume?.template || "classic";
+  const activeAccent = accentColor || resume?.accentColor || "";
+
   return (
     <div
       ref={containerRef}
@@ -41,7 +44,8 @@ function ResumeThumbnail({ resume }) {
       >
         <ResumePreview
           resume={resume}
-          template={resume?.template || "classic"}
+          template={activeTemplate}
+          accentColor={activeAccent}
         />
       </div>
 

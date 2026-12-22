@@ -110,18 +110,24 @@ export default function AtsTemplatesPage() {
   const handleCreateFromTemplate = useCallback(
     async (payload) => {
       setError("");
-      const res = await apiRequest("/resumes", {
-        method: "POST",
-        body: payload,
-      });
-      const created = res?.resume ?? res;
-      setSelectedTemplate(null);
-      if (created?._id) {
-        router.push(`/editor/${created._id}`);
-      } else {
-        router.push("/dashboard");
+      try {
+        const res = await apiRequest("/resumes", {
+          method: "POST",
+          body: payload,
+        });
+        const created = res?.resume ?? res;
+        setSelectedTemplate(null);
+        if (created?._id) {
+          router.push(`/editor/${created._id}`);
+        } else {
+          router.push("/dashboard");
+        }
+        return created;
+      } catch (err) {
+        const msg = err?.message || "Failed to create resume from template.";
+        setError(msg);
+        throw err;
       }
-      return created;
     },
     [router]
   );
@@ -224,7 +230,10 @@ export default function AtsTemplatesPage() {
                       className="relative block bg-slate-100/80 p-3.5 border-b border-slate-100 text-left"
                     >
                       <div className="overflow-hidden rounded-xl ring-1 ring-slate-900/5">
-                        <ResumeThumbnail resume={sampleResume} />
+                        <ResumeThumbnail
+                          resume={sampleResume}
+                          template={tpl.id}
+                        />
                       </div>
                     </button>
 
@@ -255,6 +264,7 @@ export default function AtsTemplatesPage() {
       </div>
 
       <TemplatePreviewDrawer
+        key={selectedTemplate?.id || "closed"}
         template={selectedTemplate}
         user={user}
         onClose={() => setSelectedTemplate(null)}

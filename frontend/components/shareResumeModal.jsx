@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const DEFAULT_API_BASE = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
@@ -46,19 +46,62 @@ export default function ShareResumeModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const closeTimerRef = useRef(null);
 
   const resumeId = resume?._id || resume?.id || "";
   const candidateName =
     resume?.personalInfo?.fullName || resume?.title || "Resume";
 
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const handleClose = useCallback(() => {
+    if (loading) return;
+    clearCloseTimer();
+    setError("");
+    setSuccess("");
+    onClose?.();
+  }, [loading, clearCloseTimer, onClose]);
+
   useEffect(() => {
     if (!open || !resume) return;
+    clearCloseTimer();
     setSubject(`Resume — ${candidateName}`);
     setMessage(`Please find attached the resume PDF for ${candidateName}.`);
     setError("");
     setSuccess("");
     setLoading(false);
-  }, [open, resume, candidateName]);
+  }, [open, resume, candidateName, clearCloseTimer]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        handleClose();
+      }
+    };
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, handleClose]);
+
+  useEffect(() => {
+    return () => {
+      clearCloseTimer();
+    };
+  }, [clearCloseTimer]);
 
   if (!open || !resume) return null;
 
@@ -77,7 +120,7 @@ export default function ShareResumeModal({
     }
 
     if (!resumeId) {
-      setError("Resume ID missing. Please save the resume first.");
+      setError("Resume ID is missing. Please save the resume first.");
       return;
     }
 
@@ -106,6 +149,7 @@ export default function ShareResumeModal({
       });
 
       const data = await res.json().catch(() => ({}));
+     
       if (!res.ok) {
         setError(data?.message || "Failed to send resume PDF.");
         return;
@@ -113,7 +157,8 @@ export default function ShareResumeModal({
 
       setSuccess(`Resume PDF sent to ${trimmedEmail}.`);
       setRecipientEmail("");
-      setTimeout(() => {
+      clearCloseTimer();
+      closeTimerRef.current = setTimeout(() => {
         onClose?.();
       }, 900);
     } catch {
@@ -124,22 +169,39 @@ export default function ShareResumeModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-resume-modal-title"
+      onClick={handleClose}
+    >
+      <div
+        className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2
+              id="share-resume-modal-title"
+              className="text-lg font-semibold tracking-tight text-slate-900"
+            >
               Send Resume via Email
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Editor mein selected template aur color ke saath PDF jayegi.
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">
+              Send a PDF copy of{" "}
+              <span className="font-medium text-slate-900">
+                &ldquo;{candidateName}&rdquo;
+              </span>{" "}
+              using your selected template and accent color.
             </p>
           </div>
           <button
             type="button"
-            onClick={onClose}
+            disabled={loading}
+            onClick={handleClose}
             aria-label="Close modal"
-            className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
           >
             ✕
           </button>
@@ -185,23 +247,24 @@ export default function ShareResumeModal({
           </div>
 
           {error ? (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
               {error}
             </div>
           ) : null}
 
           {success ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
               {success}
             </div>
           ) : null}
 
-          <div className="mt-4 flex items-center justify-between gap-2 pt-1">
+          <div className="mt-5 flex items-center justify-between gap-2 pt-1">
             {typeof onExportPdf === "function" ? (
               <button
                 type="button"
+                disabled={loading}
                 onClick={onExportPdf}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
                 Print / PDF
               </button>
@@ -209,20 +272,21 @@ export default function ShareResumeModal({
               <span />
             )}
 
-            <div className="flex gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
-                onClick={onClose}
-                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                disabled={loading}
+                onClick={handleClose}
+                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
-                Close
+                Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+                className="rounded-full bg-slate-900 px-5 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:opacity-60"
               >
-                {loading ? "Sending..." : "Send Mail"}
+                {loading ? "Sending..." : "Send Email"}
               </button>
             </div>
           </div>

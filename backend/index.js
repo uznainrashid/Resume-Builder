@@ -11,6 +11,7 @@ import gmailAuthRouter from "./routes/gmailAuth.js";
 // import shareResumeRouter from "./routes/resumeShareRoutes.js";
 import { protect as authMiddleware } from "./middlewear/authMiddle.js";
 import shareResumeRouter from "./routes/nodemailerResumeRoutes.js";
+import uploadRoutes from "./routes/uploadRoutes.js";
 
 dotenv.config();
 connectDB();
@@ -42,6 +43,7 @@ app.use("/api/admin", adminRoutes);
 // app.use("/api/resumes", authMiddleware, shareResumeRouter);
 // app.use("/api/auth/google/gmail", authMiddleware, gmailAuthRouter);
 app.use("/api/resumes", authMiddleware, shareResumeRouter);
+app.use("/api/upload", uploadRoutes);
 
 // Global error handler
 app.use((err, req, res, next) => {

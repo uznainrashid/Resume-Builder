@@ -6,7 +6,7 @@ export default function ConfirmDeleteModal({
   open,
   title = "Delete Resume",
   itemName = "",
-  description = "This action cannot be undone. Are you sure you want to permanently delete this resume?",
+  description = "This action cannot be undone.",
   loading = false,
   error = "",
   onCancel,
@@ -21,8 +21,14 @@ export default function ConfirmDeleteModal({
       }
     }
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open, loading, onCancel]);
 
   if (!open) return null;
@@ -30,6 +36,9 @@ export default function ConfirmDeleteModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-delete-modal-title"
       onClick={() => {
         if (!loading) onCancel?.();
       }}
@@ -40,14 +49,20 @@ export default function ConfirmDeleteModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+            <h2
+              id="confirm-delete-modal-title"
+              className="text-lg font-semibold text-slate-900"
+            >
+              {title}
+            </h2>
             <p className="mt-1.5 text-sm text-slate-600">
               {itemName ? (
                 <>
+                  Are you sure you want to permanently delete{" "}
                   <span className="font-medium text-slate-900">
                     &ldquo;{itemName}&rdquo;
-                  </span>{" "}
-                  delete ho jayega. {description}
+                  </span>
+                  ? {description}
                 </>
               ) : (
                 description

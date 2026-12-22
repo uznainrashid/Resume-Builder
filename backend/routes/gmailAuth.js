@@ -120,7 +120,6 @@ router.get("/callback", async (req, res) => {
     process.env.FRONTEND_URL || "http://localhost:3000"
   ).replace(/\/+$/, "");
 
-
   const { code, state, error: oauthError } = req.query;
   const parsed = parseState(state);
 
@@ -163,10 +162,10 @@ router.get("/callback", async (req, res) => {
       update.gmailConnectedAt = new Date();
     }
 
-   await User.findByIdAndUpdate(
+    await User.findByIdAndUpdate(
       parsed.userId,
       { $set: update },
-      { returnDocument: "after" }
+      { new: true }
     );
 
     return sendCallbackResponse(res, {

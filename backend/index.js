@@ -8,8 +8,9 @@ import userRoutes from "./routes/userRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import resumeRoutes from "./routes/resumeRoutes.js";
 import gmailAuthRouter from "./routes/gmailAuth.js";
-import shareResumeRouter from "./routes/resumeShareRoutes.js";
+// import shareResumeRouter from "./routes/resumeShareRoutes.js";
 import { protect as authMiddleware } from "./middlewear/authMiddle.js";
+import shareResumeRouter from "./routes/nodemailerResumeRoutes.js";
 
 dotenv.config();
 connectDB();
@@ -38,8 +39,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/resumes", resumeRoutes);
 app.use("/api/admin", adminRoutes);
+// app.use("/api/resumes", authMiddleware, shareResumeRouter);
+// app.use("/api/auth/google/gmail", authMiddleware, gmailAuthRouter);
 app.use("/api/resumes", authMiddleware, shareResumeRouter);
-app.use("/api/auth/google/gmail", authMiddleware, gmailAuthRouter);
 
 // Global error handler
 app.use((err, req, res, next) => {

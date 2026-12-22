@@ -2,6 +2,25 @@
 
 const ACCENT_FALLBACK = "#0f172a";
 
+const TEMPLATE_ALIASES = {
+  "photo-split": "photo-split",
+  photo_split: "photo-split",
+  "banner-executive": "banner-executive",
+  executive: "banner-executive",
+  "executive-banner": "banner-executive",
+  "sidebar-timeline": "sidebar-timeline",
+  sidebar: "sidebar-timeline",
+  classic: "classic",
+  "classic-ats": "classic",
+  minimal: "minimal",
+  "minimal-ats": "minimal",
+};
+
+const normalizeTemplate = (val) => {
+  const key = String(val || "").trim().toLowerCase();
+  return TEMPLATE_ALIASES[key] || "minimal";
+};
+
 const normalizeAccent = (val) => {
   const trimmed = String(val || "").trim();
   return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : ACCENT_FALLBACK;
@@ -349,9 +368,15 @@ function SectionsList({
   );
 }
 
-export default function ResumePreview({ resume = {}, template = "classic" }) {
-  const activeTemplate = resume?.template || template || "classic";
-  const accent = normalizeAccent(resume?.accentColor);
+export default function ResumePreview({
+  resume = {},
+  template = "",
+  accentColor = "",
+}) {
+  const activeTemplate = normalizeTemplate(
+    template || resume?.template || "classic"
+  );
+  const accent = normalizeAccent(accentColor || resume?.accentColor);
   const personalInfo = resume?.personalInfo || {};
   const languages = Array.isArray(resume?.languages) ? resume.languages : [];
   const hobbies = Array.isArray(resume?.hobbies) ? resume.hobbies : [];

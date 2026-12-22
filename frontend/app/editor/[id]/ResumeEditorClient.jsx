@@ -1077,11 +1077,14 @@ const handleShareGmail = async () => {
           />
         </div>
       </div>
-
-      <ShareResumeModal
+<ShareResumeModal
   open={shareModalOpen}
   onClose={() => setShareModalOpen(false)}
-  resume={editor.previewResume}
+  resume={{
+    ...editor.previewResume,
+    template: editor.template || editor.previewResume?.template,
+    accentColor: editor.accentColor || editor.previewResume?.accentColor,
+  }}
   onExportPdf={() => window.print()}
 />
     </div>

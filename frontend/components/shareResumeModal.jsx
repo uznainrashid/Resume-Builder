@@ -1,253 +1,153 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
-import { useAuth } from "../context/authContext";
+import { useEffect, useState } from "react";
 
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
+const DEFAULT_API_BASE = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
 
-function getExpectedOrigin() {
-  if (typeof window === "undefined") return "";
-  try {
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-    return appUrl ? new URL(appUrl).origin : window.location.origin;
-  } catch {
-    return window.location.origin;
-  }
+function normalizeHexColor(value, fallback = "#111827") {
+  const raw = String(value || "").trim();
+  return /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : fallback;
 }
 
-export default function ShareResumeModal({ open, onClose, resume }) {
-  const pathname = usePathname();
-  const { refreshUser, gmailConnected, gmailEmail } = useAuth();
+function detectTemplate(resume) {
+  const raw =
+    resume?.template ||
+    resume?.templateKey ||
+    resume?.templateId ||
+    resume?.layout ||
+    resume?.theme?.template ||
+    "executive";
+  return String(raw || "executive").toLowerCase();
+}
 
+function detectAccentColor(resume) {
+  const raw =
+    resume?.accentColor ||
+    resume?.themeColor ||
+    resume?.color ||
+    resume?.theme?.accentColor ||
+    resume?.theme?.primaryColor ||
+    "#111827";
+  return normalizeHexColor(raw, "#111827");
+}
+
+export default function ShareResumeModal({
+  open,
+  onClose,
+  resume,
+  onExportPdf,
+  apiBaseUrl = DEFAULT_API_BASE,
+}) {
   const [recipientEmail, setRecipientEmail] = useState("");
   const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [statusMsg, setStatusMsg] = useState("");
-  const [sending, setSending] = useState(false);
-  const [connecting, setConnecting] = useState(false);
-  const [needsGmailConnect, setNeedsGmailConnect] = useState(false);
+  const [success, setSuccess] = useState("");
 
-  const formRef = useRef(null);
-  const popupTimerRef = useRef(null);
-  const popupRef = useRef(null);
-
-  const resumeId = resume?._id || resume?.id;
-  const draftKey = resumeId ? `gmail_share_draft_${resumeId}` : null;
-
-  const clearPopupWatcher = () => {
-    if (popupTimerRef.current) {
-      clearInterval(popupTimerRef.current);
-      popupTimerRef.current = null;
-    }
-    popupRef.current = null;
-  };
-
-  useEffect(() => {
-    return () => {
-      clearPopupWatcher();
-    };
-  }, []);
+  const resumeId = resume?._id || resume?.id || "";
+  const candidateName =
+    resume?.personalInfo?.fullName || resume?.title || "Resume";
 
   useEffect(() => {
     if (!open || !resume) return;
-
+    setSubject(`Resume — ${candidateName}`);
+    setMessage(`Please find attached the resume PDF for ${candidateName}.`);
     setError("");
-    setStatusMsg("");
-    setSending(false);
-    setConnecting(false);
-    setNeedsGmailConnect(false);
+    setSuccess("");
+    setLoading(false);
+  }, [open, resume, candidateName]);
 
-    const defaultSubject = resume?.title
-      ? `Resume — ${resume.title}`
-      : "Resume";
+  if (!open || !resume) return null;
 
-    if (draftKey && typeof window !== "undefined") {
-      try {
-        const saved = JSON.parse(sessionStorage.getItem(draftKey) || "null");
-        if (saved) {
-          setRecipientEmail(saved.to || "");
-          setSubject(saved.subject || defaultSubject);
-          return;
-        }
-      } catch {}
-    }
+  const selectedTemplate = detectTemplate(resume);
+  const selectedColor = detectAccentColor(resume);
 
-    setSubject(defaultSubject);
-  }, [open, resume, draftKey]);
+  async function handleSendMail(e) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
 
-  const sendPdfRequest = async (toValue, subjectValue) => {
-    const to = String(toValue || "").trim();
-    if (!to) {
-      setError("Please enter a recipient email address.");
+    const trimmedEmail = recipientEmail.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid recipient email.");
       return;
     }
 
-    setError("");
-    setStatusMsg("");
-    setNeedsGmailConnect(false);
-    setSending(true);
+    if (!resumeId) {
+      setError("Resume ID missing. Please save the resume first.");
+      return;
+    }
 
     try {
-      const res = await fetch(`${API_BASE}/resumes/${resumeId}/send-pdf`, {
+      setLoading(true);
+      const cleanBase = String(apiBaseUrl || DEFAULT_API_BASE)
+        .replace(/\/+$/, "")
+        .replace(/\/api$/, "");
+
+      const res = await fetch(`${cleanBase}/api/resumes/${resumeId}/send-pdf`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
-          to,
-          subject:
-            String(subjectValue || "").trim() ||
-            `Resume — ${resume.title || "Resume"}`,
+          to: trimmedEmail,
+          subject: subject.trim(),
+          message: message.trim(),
+          template: selectedTemplate,
+          accentColor: selectedColor,
+          resumeSnapshot: {
+            ...resume,
+            template: selectedTemplate,
+            accentColor: selectedColor,
+          },
         }),
       });
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        if (
-          data.code === "GMAIL_NOT_CONNECTED" ||
-          data.code === "GMAIL_RECONNECT_REQUIRED"
-        ) {
-          setNeedsGmailConnect(true);
-        }
-        throw new Error(data.message || "Failed to send resume PDF.");
+        setError(data?.message || "Failed to send resume PDF.");
+        return;
       }
 
-      if (draftKey && typeof window !== "undefined") {
-        sessionStorage.removeItem(draftKey);
-      }
-      setStatusMsg("Resume PDF sent to inbox!");
+      setSuccess(`Resume PDF sent to ${trimmedEmail}.`);
+      setRecipientEmail("");
       setTimeout(() => {
         onClose?.();
       }, 900);
-    } catch (err) {
-      setError(err?.message || "Could not send email.");
+    } catch {
+      setError("Network error while sending resume PDF.");
     } finally {
-      setSending(false);
+      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    if (!open) return;
-
-    const onMessage = async (event) => {
-      const expectedOrigin = getExpectedOrigin();
-      if (
-        event.origin !== window.location.origin &&
-        event.origin !== expectedOrigin
-      ) {
-        return;
-      }
-      if (event.data?.type !== "GMAIL_OAUTH_RESULT") return;
-
-      clearPopupWatcher();
-      setConnecting(false);
-
-      if (event.data.status === "connected") {
-        setNeedsGmailConnect(false);
-        setStatusMsg("Gmail connected! Ab Send Mail click karein.");
-        await refreshUser?.();
-      } else {
-        setError("Gmail connection cancelled ya failed ho gaya.");
-      }
-    };
-
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [open, refreshUser]);
-
-  if (!open || !resume) return null;
-
-  const handleConnectGmail = async () => {
-    setError("");
-    setStatusMsg("");
-    setConnecting(true);
-    clearPopupWatcher();
-
-    if (draftKey && typeof window !== "undefined") {
-      sessionStorage.setItem(
-        draftKey,
-        JSON.stringify({ to: recipientEmail, subject })
-      );
-    }
-
-    try {
-      const returnTo = encodeURIComponent(pathname || "/dashboard");
-      const res = await fetch(
-        `${API_BASE}/auth/google/gmail/connect?mode=popup&returnTo=${returnTo}`,
-        {
-          method: "GET",
-          credentials: "include",
-        }
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) {
-        throw new Error(data.message || "Could not start Gmail connection.");
-      }
-
-      const popup = window.open(
-        data.url,
-        "gmail_oauth_popup",
-        "width=520,height=640"
-      );
-
-      if (!popup) {
-        setConnecting(false);
-        window.location.href = data.url;
-        return;
-      }
-
-      popupRef.current = popup;
-      popupTimerRef.current = setInterval(async () => {
-        if (!popupRef.current || popupRef.current.closed) {
-          clearPopupWatcher();
-          setConnecting(false);
-          await refreshUser?.();
-        }
-      }, 500);
-    } catch (err) {
-      clearPopupWatcher();
-      setError(err?.message || "Failed to connect Gmail.");
-      setConnecting(false);
-    }
-  };
-
-  const handleDirectSend = async (e) => {
-    e.preventDefault();
-    await sendPdfRequest(recipientEmail, subject);
-  };
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
+        <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">
               Send Resume via Email
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              {gmailConnected && gmailEmail
-                ? `Connected: ${gmailEmail}`
-                : "Resume PDF directly recipient ke inbox mein attach ho kar jayega."}
+              Editor mein selected template aur color ke saath PDF jayegi.
             </p>
           </div>
           <button
             type="button"
-            onClick={() => {
-              clearPopupWatcher();
-              onClose?.();
-            }}
-            aria-label="Close"
+            onClick={onClose}
+            aria-label="Close modal"
             className="rounded-lg px-2 py-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             ✕
           </button>
         </div>
 
-        <form ref={formRef} onSubmit={handleDirectSend} className="mt-5 space-y-4">
+        <form onSubmit={handleSendMail} className="space-y-3.5">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-slate-700">
               Recipient Email
             </label>
             <input
@@ -255,67 +155,76 @@ export default function ShareResumeModal({ open, onClose, resume }) {
               required
               value={recipientEmail}
               onChange={(e) => setRecipientEmail(e.target.value)}
-              placeholder="hr@company.com"
+              placeholder="recruiter@company.com"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700">
+            <label className="mb-1 block text-xs font-medium text-slate-700">
               Subject
             </label>
             <input
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="Resume — Full-Stack Engineer"
               className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
             />
           </div>
 
-          {error && (
-            <div className="space-y-2.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700">
-              <p>{error}</p>
-              {needsGmailConnect && (
-                <button
-                  type="button"
-                  onClick={handleConnectGmail}
-                  disabled={connecting || sending}
-                  className="rounded-lg bg-red-700 px-3 py-1.5 font-semibold text-white hover:bg-red-800 disabled:opacity-50"
-                >
-                  {connecting ? "Connecting..." : "Connect Gmail"}
-                </button>
-              )}
-            </div>
-          )}
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-700">
+              Message (optional)
+            </label>
+            <textarea
+              rows={3}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+            />
+          </div>
 
-          {statusMsg && (
+          {error ? (
+            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {error}
+            </div>
+          ) : null}
+
+          {success ? (
             <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-              {statusMsg}
+              {success}
             </div>
-          )}
+          ) : null}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={handleConnectGmail}
-              disabled={connecting || sending}
-              className="rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              {connecting
-                ? "Connecting..."
-                : gmailConnected
-                  ? "Reconnect Gmail"
-                  : "Connect Gmail"}
-            </button>
+          <div className="mt-4 flex items-center justify-between gap-2 pt-1">
+            {typeof onExportPdf === "function" ? (
+              <button
+                type="button"
+                onClick={onExportPdf}
+                className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Print / PDF
+              </button>
+            ) : (
+              <span />
+            )}
 
-            <button
-              type="submit"
-              disabled={sending || connecting}
-              className="rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
-            >
-              {sending ? "Sending Mail..." : "Send Mail"}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+              >
+                {loading ? "Sending..." : "Send Mail"}
+              </button>
+            </div>
           </div>
         </form>
       </div>

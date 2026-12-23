@@ -119,7 +119,7 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
     }
   };
 
-  // Cloudinary avatar upload (purani photoPublicId ho to replace/cleanup ke sath)
+  // Cloudinary avatar upload + immediate DB persist
   const handlePhotoUpload = async (e) => {
     const file = e?.target?.files?.[0];
     if (!file) return;
@@ -157,16 +157,44 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
         throw new Error(data?.message || "Failed to upload avatar");
       }
 
+      const nextPhotoUrl = data?.url || "";
+      const nextPublicId = data?.publicId || "";
+
+      const nextPersonalInfo = {
+        ...(resume.personalInfo || {}),
+        photoUrl: nextPhotoUrl,
+        photoPublicId: nextPublicId,
+      };
+
       setResume((prev) => ({
         ...prev,
         personalInfo: {
           ...(prev.personalInfo || {}),
-          photoUrl: data?.url || "",
-          photoPublicId: data?.publicId || "",
+          photoUrl: nextPhotoUrl,
+          photoPublicId: nextPublicId,
         },
       }));
       clearErrorKey("personalInfo.photoUrl");
-      setSuccessMsg("Photo uploaded! Click Save to persist.");
+
+      if (activeId) {
+        const saved = await apiRequest(`/resumes/${activeId}`, {
+          method: "PUT",
+          body: { personalInfo: nextPersonalInfo },
+        });
+        const updated = saved?.resume ?? saved;
+        if (updated?.personalInfo) {
+          setResume((prev) => ({
+            ...prev,
+            personalInfo: {
+              ...(prev.personalInfo || {}),
+              photoUrl: updated.personalInfo.photoUrl ?? nextPhotoUrl,
+              photoPublicId: updated.personalInfo.photoPublicId ?? nextPublicId,
+            },
+          }));
+        }
+      }
+
+      setSuccessMsg("Photo uploaded and saved!");
       setTimeout(() => setSuccessMsg(""), 2500);
     } catch (err) {
       setPhotoError(err?.message || "Could not upload photo");
@@ -176,7 +204,7 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
     }
   };
 
-  // Cloudinary se photo delete aur state clear
+  // Cloudinary se photo delete + immediate DB clear
   const handleRemovePhoto = async () => {
     setPhotoError("");
     setError("");
@@ -197,6 +225,12 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
         }
       }
 
+      const nextPersonalInfo = {
+        ...(resume.personalInfo || {}),
+        photoUrl: "",
+        photoPublicId: "",
+      };
+
       setResume((prev) => ({
         ...prev,
         personalInfo: {
@@ -206,6 +240,16 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
         },
       }));
       clearErrorKey("personalInfo.photoUrl");
+
+      if (activeId) {
+        await apiRequest(`/resumes/${activeId}`, {
+          method: "PUT",
+          body: { personalInfo: nextPersonalInfo },
+        });
+      }
+
+      setSuccessMsg("Photo removed!");
+      setTimeout(() => setSuccessMsg(""), 2500);
     } catch (err) {
       setPhotoError(err?.message || "Could not remove photo");
     } finally {

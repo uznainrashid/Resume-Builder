@@ -44,16 +44,84 @@ function extractSocialLinks(resume = {}, info = {}) {
   ].filter(Boolean);
 }
 
-export function generateResumePdfBuffer(resume = {}, options = {}) {
-  return new Promise((resolve, reject) => {
-    const templateKey = normalizeTemplateKey(
-      options.template || resume?.template || "executive-banner"
-    );
-    const accent = safeHex(
-      options.accentColor || resume?.accentColor,
-      "#111827"
-    );
+async function fetchAvatarBuffer(photoUrl = "", timeoutMs = 4000) {
+  const trimmed = String(photoUrl || "").trim();
+  if (!/^https?:\/\//i.test(trimmed)) return null;
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(trimmed, { signal: controller.signal });
+    if (!res.ok) return null;
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.startsWith("image/")) return null;
+    const arrBuf = await res.arrayBuffer();
+    return Buffer.from(arrBuf);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function drawAvatarOrInitial(doc, { avatarBuffer, initial, cx, cy, radius, accent, isRail = false }) {
+  const diameter = radius * 2;
+  doc.save();
+  doc.circle(cx, cy, radius).clip();
+
+  if (avatarBuffer) {
+    try {
+      doc.image(avatarBuffer, cx - radius, cy - radius, {
+        width: diameter,
+        height: diameter,
+        fit: [diameter, diameter],
+        align: "center",
+        valign: "center",
+      });
+      doc.restore();
+      return;
+    } catch {
+      doc.restore();
+      doc.save();
+      doc.circle(cx, cy, radius).clip();
+    }
+  }
+
+  if (isRail) {
+    doc.fillOpacity(0.24).fill("#000000");
+    doc.fillOpacity(1);
+  } else {
+    doc.fill(accent);
+  }
+
+  doc
+    .fillColor("#FFFFFF")
+    .font("Helvetica-Bold")
+    .fontSize(radius * 0.62)
+    .text(initial, cx - radius, cy - radius * 0.34, {
+      width: diameter,
+      align: "center",
+      lineBreak: false,
+    });
+  doc.restore();
+}
+
+export async function generateResumePdfBuffer(resume = {}, options = {}) {
+  const templateKey = normalizeTemplateKey(
+    options.template || resume?.template || "executive-banner"
+  );
+  const accent = safeHex(
+    options.accentColor || resume?.accentColor,
+    "#111827"
+  );
+
+  const info = resume.personalInfo || {};
+  const avatarBuffer = await fetchAvatarBuffer(
+    info.photoUrl || info.avatarUrl || resume?.photoUrl || ""
+  );
+
+  return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: "A4",
       margin: 40,
@@ -65,7 +133,6 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    const info = resume.personalInfo || {};
     const socialLinks = extractSocialLinks(resume, info);
     const experience = Array.isArray(resume.experience) ? resume.experience : [];
     const education = Array.isArray(resume.education) ? resume.education : [];
@@ -209,18 +276,15 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
         });
       }
 
-      doc.save();
-      doc.circle(avatarCx, avatarCy, avatarRadius).fill(accent);
-      doc
-        .fillColor("#FFFFFF")
-        .font("Helvetica-Bold")
-        .fontSize(19)
-        .text(initial, avatarCx - avatarRadius, avatarCy - 10, {
-          width: avatarRadius * 2,
-          align: "center",
-          lineBreak: false,
-        });
-      doc.restore();
+      drawAvatarOrInitial(doc, {
+        avatarBuffer,
+        initial,
+        cx: avatarCx,
+        cy: avatarCy,
+        radius: avatarRadius,
+        accent,
+        isRail: false,
+      });
 
       const headerBottomY = Math.max(
         headerCursorY + 8,
@@ -478,9 +542,16 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
         const avatarCx = railWidth / 2;
         const avatarCy = 58;
 
-        doc.save();
-        doc.circle(avatarCx, avatarCy, avatarR).fillOpacity(0.24).fill("#000000");
-        doc.restore();
+        drawAvatarOrInitial(doc, {
+          avatarBuffer,
+          initial,
+          cx: avatarCx,
+          cy: avatarCy,
+          radius: avatarR,
+          accent,
+          isRail: true,
+        });
+
         doc.save();
         doc
           .circle(avatarCx, avatarCy, avatarR)
@@ -488,16 +559,6 @@ export function generateResumePdfBuffer(resume = {}, options = {}) {
           .lineWidth(1.2)
           .stroke();
         doc.restore();
-
-        doc
-          .fillColor("#FFFFFF")
-          .font("Helvetica-Bold")
-          .fontSize(18)
-          .text(initial, 0, avatarCy - 10, {
-            width: railWidth,
-            align: "center",
-            lineBreak: false,
-          });
 
         let ry = avatarCy + avatarR + 22;
         const railX = 16;

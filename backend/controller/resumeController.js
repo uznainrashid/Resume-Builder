@@ -63,6 +63,7 @@ export const createResume = async (req, res) => {
     if (!title || !title.trim()) {
       return res.status(400).json({ message: "Resume name/title is required" });
     }
+  
 
     const resume = await Resume.create({
       userId: req.userId,

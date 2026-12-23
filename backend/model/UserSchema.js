@@ -12,6 +12,7 @@ const userSchema = new mongoose.Schema(
     },
     password: { type: String, required: true, select: false }, // hashed via bcrypt
     avatar: { type: String, default: "" }, // image URL (or Cloudinary URL later)
+    avatarPublicId: { type: String, default: "" },
     role: {
       type: String,
       enum: ["user", "admin"],

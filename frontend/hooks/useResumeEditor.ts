@@ -28,8 +28,8 @@ function buildUploadEndpoint(path) {
 }
 
 /**
- * Resume editor state, validation, hydration, Cloudinary photo upload, and save workflows ko manage karta hai.
- * @param {{ activeId: string, isAuthenticated: boolean, queryTemplate?: string | null }} params
+- Resume editor state, validation, hydration, Cloudinary photo upload, and save workflows ko manage karta hai.
+- @param {{ activeId: string, isAuthenticated: boolean, queryTemplate?: string | null }} params
  */
 export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
   const [template, setTemplate] = useState("classic");
@@ -141,6 +141,7 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
 
     const formData = new FormData();
     formData.append("avatar", file);
+    formData.append("scope", "resume");
     if (resume?.personalInfo?.photoPublicId) {
       formData.append("previousPublicId", resume.personalInfo.photoPublicId);
     }
@@ -157,8 +158,8 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
         throw new Error(data?.message || "Failed to upload avatar");
       }
 
-      const nextPhotoUrl = data?.url || "";
-      const nextPublicId = data?.publicId || "";
+      const nextPhotoUrl = data?.url || data?.photoUrl || data?.secure_url || "";
+      const nextPublicId = data?.publicId || data?.public_id || "";
 
       const nextPersonalInfo = {
         ...(resume.personalInfo || {}),
@@ -216,7 +217,7 @@ export function useResumeEditor({ activeId, isAuthenticated, queryTemplate }) {
         const res = await fetch(buildUploadEndpoint("/upload/avatar"), {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ publicId }),
+          body: JSON.stringify({ publicId, scope: "resume" }),
           credentials: "include",
         });
         const data = await res.json().catch(() => ({}));

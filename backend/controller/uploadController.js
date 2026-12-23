@@ -23,6 +23,30 @@ function getConfiguredCloudinary() {
   return cloudinaryConfigModule.default || cloudinaryV2;
 }
 
+function resolveAvatarFolder(scopeRaw = "", userId = "") {
+  const scope = String(scopeRaw || "resume").trim().toLowerCase();
+  const base =
+    scope === "profile"
+      ? "resume-builder/avatars/users"
+      : "resume-builder/avatars/resumes";
+
+  const cleanUserId = String(userId || "").trim();
+  return cleanUserId ? `${base}/${cleanUserId}` : base;
+}
+
+function isOwnedAvatarPublicId(publicId = "", userId = "") {
+  const cleanUserId = String(userId || "").trim();
+  if (!cleanUserId) return true;
+
+  const normalizedId = String(publicId || "").trim();
+  if (!normalizedId.startsWith("resume-builder/avatars/")) return true;
+
+  return (
+    normalizedId.startsWith(`resume-builder/avatars/users/${cleanUserId}/`) ||
+    normalizedId.startsWith(`resume-builder/avatars/resumes/${cleanUserId}/`)
+  );
+}
+
 function uploadBufferToCloudinary(buffer, options = {}) {
   const client = getConfiguredCloudinary();
 
@@ -53,10 +77,18 @@ export async function uploadAvatar(req, res) {
       return res.status(400).json({ message: "Avatar image file is required" });
     }
 
+    const userId = req.userId || req.user?._id || req.user?.id || "";
+    const scope = String(req.body?.scope || req.body?.folder || "resume").trim();
+    const folder = resolveAvatarFolder(scope, userId);
     const previousPublicId = String(req.body?.previousPublicId || "").trim();
-    const uploaded = await uploadBufferToCloudinary(req.file.buffer);
 
-    if (previousPublicId && previousPublicId !== uploaded.public_id) {
+    const uploaded = await uploadBufferToCloudinary(req.file.buffer, { folder });
+
+    if (
+      previousPublicId &&
+      previousPublicId !== uploaded.public_id &&
+      isOwnedAvatarPublicId(previousPublicId, userId)
+    ) {
       const client = getConfiguredCloudinary();
       await client.uploader.destroy(previousPublicId).catch(() => {});
     }
@@ -66,11 +98,11 @@ export async function uploadAvatar(req, res) {
       publicId: uploaded.public_id,
     });
   } catch (error) {
-     console.error("CLOUDINARY ERROR:", {
-  http_code: error?.http_code,
-  message: error?.message,
-  details: error?.error,
-})
+    console.error("CLOUDINARY ERROR:", {
+      http_code: error?.http_code,
+      message: error?.message,
+      details: error?.error,
+    });
     console.error("UPLOAD AVATAR ERROR:", error);
     return res.status(500).json({
       message: error?.message || "Failed to upload avatar to Cloudinary",
@@ -88,15 +120,18 @@ export async function deleteAvatar(req, res) {
       return res.status(400).json({ message: "publicId is required" });
     }
 
+    const userId = req.userId || req.user?._id || req.user?.id || "";
+    if (!isOwnedAvatarPublicId(publicId, userId)) {
+      return res.status(403).json({ message: "Not allowed to delete this avatar" });
+    }
+
     const client = getConfiguredCloudinary();
     await client.uploader.destroy(publicId);
     return res.json({ deleted: true, publicId });
   } catch (error) {
-   ;
     console.error("DELETE AVATAR ERROR:", error);
     return res.status(500).json({
       message: error?.message || "Failed to delete avatar from Cloudinary",
     });
-    
   }
 }
